@@ -609,6 +609,7 @@
   function fixNav() {
     var nav = document.querySelector('#root nav');
     if (!nav) return;
+    var firstVisible = null;
     var model = null;
     Array.prototype.forEach.call(nav.querySelectorAll('button'), function (b) {
       var label = (b.textContent || '').trim();
@@ -616,19 +617,26 @@
         b.style.display = 'none';
         return;
       }
-      if (b.id === 'sh-nav-search' || b.style.display === 'none') return;
+      if (b.id === 'sh-nav-search') return;
+      if (b.style.display === 'none') return;
+      if (!firstVisible) firstVisible = b;
       // Prefer an inactive button as the style model (no red active class).
       if (!model || (model.className.indexOf('text-[#a9a7b8]') === -1 &&
                      b.className.indexOf('text-[#a9a7b8]') !== -1)) model = b;
     });
-    if (!model || document.getElementById('sh-nav-search')) return;
-    var btn = model.cloneNode(true);
-    btn.id = 'sh-nav-search';
-    Array.prototype.forEach.call(btn.childNodes, function (n) {
-      if (n.nodeType === 3 && n.textContent.trim()) n.textContent = 'Search';
-    });
-    btn.addEventListener('click', function () { showOverlay(); });
-    model.parentNode.appendChild(btn);
+    if (!model || !firstVisible) return;
+    var btn = document.getElementById('sh-nav-search');
+    if (!btn) {
+      btn = model.cloneNode(true);
+      btn.id = 'sh-nav-search';
+      btn.addEventListener('click', function () { showOverlay(); });
+      // Insert Search as the first tab of the original menu.
+      model.parentNode.insertBefore(btn, firstVisible);
+    }
+    // Same icon size/stroke as the other tabs, but a magnifying glass.
+    btn.className = model.className;
+    btn.style.display = '';
+    btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>Search';
   }
 
   function watchLibrary() {
