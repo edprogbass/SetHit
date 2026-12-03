@@ -25,11 +25,12 @@
 - **Paso 1 (Search + Rehearsal) implementado/acordado**:
   - "+ Add" en Search envía a Rehearsal como "Not Started"; queda en pool Available; si ya está, botón "✓ In Rehearsal" deshabilitado.
   - Rehearsal: "+ Add version link" (guarda link por canción, "Open version ↗"); X retira a Available conservando estado; "Add to Rehearsal" restaura con ese estado.
-- **Regla de prioridad texto > género** (fix aplicado en `sethit-test.html`): si hay texto en el buscador, el filtro de género (Rock / Hard Rock / Pop…) se ignora por completo y se busca en todos los géneros. El género solo filtra cuando el buscador está vacío. Búsquedas con entidades tipo `【entity-…】` deben respetar esta regla.
+- **Regla de prioridad texto > género**: si hay texto en el buscador, el filtro de género se ignora por completo y se busca en todos los géneros. El género solo filtra cuando el buscador está vacío. Búsquedas con entidades tipo `【entity-…】` deben respetar esta regla.
+- **Filtro Alternative (fix aplicado en `sethit-test.html`)**: iTunes etiqueta el género como "Alternative Rock" (u otras variantes), no "Alternative". La coincidencia exacta dejaba la lista vacía; ahora Alternative acepta variantes ("Alternative Rock", "Alternative & Indie", "Indie"). Los demás géneros mantienen coincidencia exacta (Pop solo Pop, Hard Rock solo Hard Rock).
 - **Stack**: Supabase (Realtime; migraciones de grupos y sesión live en repo).
 
 ## Open questions & assumptions
 
-- La app parece tener un filtro de género en Search (Rock/Hard Rock/Pop/All) no documentado antes; mapear su alcance completo.
 - Estructura técnica interna de los HTML (framework/organización) aún por mapear a fondo.
 - Contenido/alcance de las pestañas Mon, Com, Set y pasos posteriores sin definir.
+- Posibles desajustes similares de nombres de género iTunes ↔ chips en otros géneros aún por detectar.
