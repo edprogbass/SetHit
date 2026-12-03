@@ -81,3 +81,5 @@
 .sh-mon-btn{width:28px;height:28px;border-radius:9px;border:1px solid #3a3a4d;background:#14141d;color:#fff;font-size:15px;font-weight:800;line-height:1;cursor:pointer;transition:all .15s}
 .sh-mon-btn:hover{border-color:#ff3b30}
 .sh-mon-btn:active{transform:scale(.94)}
+.sh-mon-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px}
+.sh-mon-head .sh-btn-clear{margin-left:0}

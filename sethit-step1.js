@@ -405,6 +405,14 @@
     return sbUpdate(row.id, { monitors: next });
   }
 
+  function clearAllMonitors() {
+    state.rows.forEach(function (r) { r.monitors = {}; });
+    render();
+    Promise.all(state.rows.map(function (r) {
+      return sbUpdate(r.id, { monitors: {} });
+    })).catch(function () { /* counters reset on next load anyway */ });
+  }
+
   /* ---------- Rendering ---------- */
 
   function esc(s) {
@@ -564,7 +572,9 @@
     }).join('') : '<div class="sh-empty">Add songs from Rehearsal</div>';
 
     return '<div class="sh-screen">' +
-      '<h2 class="sh-h2">Monitor</h2>' +
+      '<div class="sh-mon-head"><h2 class="sh-h2" style="margin:0">Monitor</h2>' +
+      (songs.length ? '<button class="sh-btn-clear" id="sh-mon-clear">Clear</button>' : '') +
+      '</div>' +
       '<div class="sh-list">' + list + '</div>' +
       '</div>';
   }
@@ -770,6 +780,10 @@
       var mid = t.dataset.row;
       var mm = state.rows.filter(function (r) { return r.id === mid; })[0];
       if (mm) bumpMonitor(mm, t.dataset.monPlus || t.dataset.monMinus, t.dataset.monPlus ? 1 : -1).catch(function () { render(); });
+      return;
+    }
+    if (t.id === 'sh-mon-clear') {
+      clearAllMonitors();
       return;
     }
   });
