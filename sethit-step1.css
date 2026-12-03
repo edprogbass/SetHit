@@ -14,9 +14,6 @@
 .sh-wordmark{font-weight:900;font-size:22px;line-height:1;letter-spacing:-.02em;color:#fff}
 .sh-wordmark em{font-style:normal;color:#ff3b30}
 .sh-tagline{font-size:11px;color:#a9a7b8;margin-top:2px}
-.sh-group{text-align:center;margin-top:20px;padding:0 4px}
-.sh-group h1{margin:0;font-weight:900;font-size:clamp(30px,8vw,48px);line-height:1.05;letter-spacing:-.02em;color:#fff;overflow-wrap:anywhere}
-.sh-sub{margin:6px 0 0;color:#77778d;font-size:13px;line-height:1.4}
 
 /* ---- Search input row ---- */
 .sh-inputrow{display:flex;align-items:center;gap:12px;background:#14141d;border:1px solid #3a3a4d;border-radius:24px;padding:8px 8px 8px 20px;margin-top:20px;box-shadow:0 12px 40px rgba(0,0,0,.35);transition:border-color .15s}

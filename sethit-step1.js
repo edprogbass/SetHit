@@ -391,11 +391,6 @@
     });
   }
 
-  function groupName() {
-    var h = document.querySelector('#root h1');
-    return h ? h.textContent.replace('✎', '').trim() : 'SetHit';
-  }
-
   function playToggle(song, btn) {
     if (!song.preview) return;
     if (state.audio && state.playingId === song.id) {
@@ -453,8 +448,6 @@
     return '<div class="sh-screen">' +
       '<div class="sh-bar"><div class="sh-brand"><div class="sh-logo"><span></span></div>' +
       '<div><div class="sh-wordmark">Set<em>Hit</em></div><div class="sh-tagline">Play only hits</div></div></div></div>' +
-      '<div class="sh-group"><h1>' + esc(groupName()) + '</h1>' +
-      '<p class="sh-sub">Let\'s find the song people love most</p></div>' +
       '<div class="sh-inputrow">' +
       '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>' +
       '<input id="sh-q" type="text" placeholder="Type song or artist or search for Genre…" value="' + esc(state.query) + '" autocomplete="off">' +
@@ -548,18 +541,6 @@
         }
       });
     }
-    updateOverlayTabs();
-  }
-
-  function updateOverlayTabs() {
-    var wrap = document.getElementById('sh-ovl-tabs');
-    if (!wrap) return;
-    Array.prototype.forEach.call(wrap.children, function (b) {
-      var on = b.dataset.otab === state.view;
-      b.style.background = on ? '#ff3b30' : '#14141d';
-      b.style.color = on ? '#fff' : '#a9a7b8';
-      b.style.borderColor = on ? '#ff3b30' : '#3a3a4d';
-    });
   }
 
   /* ---------- Overlay: Search / Rehearsal / Setlist panel.
@@ -580,17 +561,16 @@
       render();
       return;
     }
+    // Tabs live only in the bottom menu now. The ← back button stays only for
+    // the integrated mode (the standalone shell has no screen to go back to).
+    var integrated = !!document.querySelector('#root nav');
     overlay = document.createElement('div');
     overlay.id = 'sh-overlay';
-    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483000;background:var(--bg,#0a0a0f);overflow-y:auto;-webkit-overflow-scrolling:touch';
+    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:' + (integrated ? '2147483000' : '2147481000') + ';background:var(--bg,#0a0a0f);overflow-y:auto;-webkit-overflow-scrolling:touch';
     overlay.innerHTML =
-      '<div style="max-width:1080px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;background:rgba(10,10,15,.97);backdrop-filter:blur(8px);z-index:2">' +
-      '<button id="sh-ovl-close" aria-label="Back to app" style="width:36px;height:36px;border-radius:10px;border:1px solid #3a3a4d;background:#14141d;color:#fff;font-size:16px;cursor:pointer;flex-shrink:0">←</button>' +
-      '<div style="display:flex;gap:8px;flex:1" id="sh-ovl-tabs">' +
-      OVERLAY_TABS.map(function (t) {
-        return '<button data-otab="' + t.id + '" style="flex:1;border:1px solid #3a3a4d;background:#14141d;color:#a9a7b8;border-radius:14px;padding:9px 6px;font-weight:800;font-size:12px;cursor:pointer;transition:all .15s">' + t.label + '</button>';
-      }).join('') +
-      '</div></div>' +
+      (integrated
+        ? '<div style="max-width:1080px;margin:0 auto;padding:12px 16px"><button id="sh-ovl-close" aria-label="Back to app" style="width:36px;height:36px;border-radius:10px;border:1px solid #3a3a4d;background:#14141d;color:#fff;font-size:16px;cursor:pointer">←</button></div>'
+        : '') +
       '<main id="sh-screen" class="max-w-[1080px] mx-auto px-4 pb-28" style="width:100%"></main>';
     document.body.appendChild(overlay);
     overlay.addEventListener('click', function (e) {
@@ -762,6 +742,10 @@
       nav.appendChild(b);
     });
     document.body.appendChild(nav);
+    updateStandaloneNav();
+    // The standalone app IS the three screens: open Search right away.
+    state.view = 'search';
+    showOverlay();
   }
 
   function updateStandaloneNav() {
@@ -793,6 +777,7 @@
     }).then(function () {
       state.rowsLoaded = true;
       state.rowsLoading = false;
+      updateStandaloneNav();
       render();
     });
   }
