@@ -67,13 +67,17 @@
 
   /* ---------- Search: iTunes (identity + sample) ---------- */
 
-  function itunesUrl(term) {
-    return 'https://itunes.apple.com/search?term=' + encodeURIComponent(term) +
+  function itunesUrl(term, byGenre) {
+    var url = 'https://itunes.apple.com/search?term=' + encodeURIComponent(term) +
       '&media=music&entity=song&limit=50';
+    // iTunes looks terms up in title/artist by default; attribute=genreTerm
+    // makes the term match the song's genre instead.
+    if (byGenre) url += '&attribute=genreTerm';
+    return url;
   }
 
-  function fetchItunes(term) {
-    return fetch(itunesUrl(term)).then(function (r) {
+  function fetchItunes(term, byGenre) {
+    return fetch(itunesUrl(term, byGenre)).then(function (r) {
       if (!r.ok) throw new Error('iTunes request failed (' + r.status + ')');
       return safeJson(r);
     }).then(function (data) {
@@ -139,19 +143,24 @@
     state.searched = true;
     render();
 
-    // Text always wins: typed song/artist goes straight to iTunes.
-    // Empty text keeps the genre behavior: selected genre searches that genre,
-    // All searches the combined genre query with no genre filter.
-    var term;
+    // Text always wins: typed song/artist goes straight to iTunes (all genres).
+    // Empty text keeps the genre behavior: selected genre searches by genreTerm,
+    // All merges the genre searches of Pop + Rock + Hip Hop + Country.
+    var fetchPromise;
     if (text) {
-      term = text;
+      fetchPromise = fetchItunes(text, false);
     } else if (state.genre !== 'All') {
-      term = state.genre;
+      fetchPromise = fetchItunes(state.genre, true);
     } else {
-      term = ALL_QUERY_GENRES.join(' ');
+      // All with empty text: search each combined genre by its genreTerm and merge.
+      fetchPromise = Promise.all(ALL_QUERY_GENRES.map(function (g) {
+        return fetchItunes(g, true).catch(function () { return []; });
+      })).then(function (lists) {
+        return lists.reduce(function (acc, l) { return acc.concat(l); }, []);
+      });
     }
 
-    fetchItunes(term)
+    fetchPromise
       .then(function (raw) {
         var rows = buildResults(raw);
         // Genre filter only applies to empty-text (genre-driven) searches.
