@@ -740,11 +740,6 @@
     if (nav) originalNavHTML = nav.innerHTML;
     var rootInner = document.querySelector('#root > div');
     if (rootInner) {
-      // Inject the module stylesheet.
-      var link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = 'sethit-step1.css';
-      document.head.appendChild(link);
       showOverlay();
     }
   }
