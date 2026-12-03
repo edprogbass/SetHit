@@ -30,7 +30,8 @@
 - Patrón de comunicación: "NO TOQUES NADA MÁS" = cambios estrictamente limitados al fix pedido. En cada cambio el usuario reitera: no tocar Search, Rehearsal, Setlist, Mon, Com ni Set.
 - Cero fetch automático al cargar; efectos en observadores del DOM deben ser idempotentes (lección del fix de "Page Unresponsive").
 - **Fix "Failed to fetch" en Search**: resultados siempre vía iTunes Search directo; Deezer solo aporta rank y su fallo nunca bloquea resultados. Si iTunes falla, mensaje amable "No connection to the music service. Try again.", nunca el error crudo.
-- Buscador: texto gana sobre género; "All" sin texto combina Pop + Rock + Hip Hop + Country. Fuentes por género vía RSS de iTunes Top Songs; filtro Alternative acepta variantes; Hard Rock = "Hard Rock"; Metal = "Metal"/"Heavy Metal" vía `primaryGenreName`.
+- **Fix definitivo vía JSONP**: las llamadas a iTunes (búsqueda por texto, charts de género, lookup de detalle) usan carga por `<script>` con callback en lugar de fetch, evitando el fallo de red recurrente. Deezer sigue solo para rank; si falla se muestran igual los de iTunes sin orden de popularidad.
+- Buscador: texto gana sobre género (con texto se ignora el género elegido); "All" sin texto combina Pop + Rock + Hip Hop + Country. Fuentes por género vía RSS de iTunes Top Songs; filtro Alternative acepta variantes; Hard Rock = "Hard Rock"; Metal = "Metal"/"Heavy Metal" vía `primaryGenreName`.
 - Setlist: orden con ↑/↓ persistido en BD; mismos datos Supabase.
 - Cuadro fecha/lugar: tabla propia en Supabase (migración aplicada). El mix global de Mon también persiste en BD con su propia migración.
 - **Fix Com vacío**: la carga de músicos solo se disparaba desde el menú viejo, no desde el menú propio de `sethit-app.html`. Ahora ambas rutas de navegación disparan la carga; datos en Supabase con permisos correctos.
@@ -40,6 +41,7 @@
 
 ## Open questions & assumptions
 
+- Pendiente de prueba: búsquedas por texto y por género tras el fix JSONP (confirmar que ambas devuelven resultados).
 - Pendiente de prueba: flujo del cuadro de Rehearsal (guardar fecha/lugar, recargar, persistencia; estado amarillo de "Can't make it").
 - Pendiente de prueba: nuevo Mon global (mover canales con +/−, Clear en cero, persistencia y sincronización entre dispositivos vía Supabase Realtime) y que Search → Rehearsal → Setlist siga funcionando sin regresiones.
 - Pendiente de prueba: Com (ver los 5 músicos de ejemplo, filtrado por género).
