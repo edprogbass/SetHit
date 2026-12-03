@@ -3846,6 +3846,20 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
   var GENRES = ['Rock', 'Hard Rock', 'Pop', 'Metal', 'Alternative', 'Blues', 'Jazz', 'Latin', 'Country'];
   var ALL_GENRES_MESSAGE = 'All genres';
   var ALL_QUERY_GENRES = ['Pop', 'Rock', 'Hip Hop', 'Country'];
+
+  // iTunes RSS Top Songs genre ids (music store genre catalog).
+  var GENRE_RSS_IDS = {
+    'Rock': 21,
+    'Hard Rock': 116030,
+    'Pop': 14,
+    'Metal': 115020,
+    'Alternative': 20,
+    'Blues': 2,
+    'Jazz': 11,
+    'Latin': 12,
+    'Country': 6,
+    'Hip Hop': 18
+  };
   var STATUSES = ['Not Started', 'Learning', 'Ready'];
 
   var state = {
@@ -3901,21 +3915,75 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
 
   /* ---------- Search: iTunes (identity + sample) ---------- */
 
-  function itunesUrl(term, byGenre) {
-    var url = 'https://itunes.apple.com/search?term=' + encodeURIComponent(term) +
+  function itunesUrl(term) {
+    return 'https://itunes.apple.com/search?term=' + encodeURIComponent(term) +
       '&media=music&entity=song&limit=50';
-    // iTunes looks terms up in title/artist by default; attribute=genreTerm
-    // makes the term match the song's genre instead.
-    if (byGenre) url += '&attribute=genreTerm';
-    return url;
   }
 
-  function fetchItunes(term, byGenre) {
-    return fetch(itunesUrl(term, byGenre)).then(function (r) {
+  function fetchItunes(term) {
+    return fetch(itunesUrl(term)).then(function (r) {
       if (!r.ok) throw new Error('iTunes request failed (' + r.status + ')');
       return safeJson(r);
     }).then(function (data) {
       return (data && Array.isArray(data.results)) ? data.results : [];
+    });
+  }
+
+  /* ---- Genre charts via iTunes RSS Top Songs (Search API can't match genre) ---- */
+
+  function rssGenreUrl(genreId) {
+    return 'https://itunes.apple.com/us/rss/topsongs/limit=100/genre=' + genreId + '/json';
+  }
+
+  function mapRssEntries(data) {
+    var entries = data && data.feed && Array.isArray(data.feed.entry) ? data.feed.entry : [];
+    return entries.map(function (e) {
+      var img = e && e['im:image'] && e['im:image'].length ? e['im:image'][e['im:image'].length - 1].label : '';
+      return {
+        trackId: e && e.id && e.id.attributes ? e.id.attributes['im:id'] : '',
+        trackName: e && e['im:name'] ? e['im:name'].label : '',
+        artistName: e && e['im:artist'] ? e['im:artist'].label : '',
+        artworkUrl100: img
+      };
+    }).filter(function (r) { return r.trackName && r.artistName; });
+  }
+
+  function enrichWithLookup(rows) {
+    // RSS entries lack previewUrl/primaryGenreName; batch-look the tracks up
+    // (same iTunes API, by id) so results keep the 30s sample and exact genre.
+    var ids = rows.map(function (r) { return r.trackId; }).filter(Boolean);
+    var chunks = [];
+    for (var i = 0; i < ids.length; i += 50) chunks.push(ids.slice(i, i + 50).join(','));
+    return Promise.all(chunks.map(function (chunk) {
+      return fetch('https://itunes.apple.com/lookup?id=' + chunk)
+        .then(function (r) { if (!r.ok) throw new Error('Lookup failed (' + r.status + ')'); return safeJson(r); })
+        .then(function (data) { return (data && Array.isArray(data.results)) ? data.results : []; })
+        .catch(function () { return []; });
+    })).then(function (lists) {
+      var byId = {};
+      lists.reduce(function (a, l) { return a.concat(l); }, []).forEach(function (t) {
+        if (t && t.trackId) byId[t.trackId] = t;
+      });
+      return rows.map(function (r) {
+        var full = byId[r.trackId];
+        if (full) {
+          if (typeof full.previewUrl === 'string') r.previewUrl = full.previewUrl;
+          if (typeof full.primaryGenreName === 'string') r.primaryGenreName = full.primaryGenreName;
+          if (typeof full.artworkUrl100 === 'string') r.artworkUrl100 = full.artworkUrl100;
+        }
+        return r;
+      });
+    });
+  }
+
+  function fetchGenreTopSongs(genre) {
+    var id = GENRE_RSS_IDS[genre];
+    if (!id) return Promise.resolve([]);
+    return fetch(rssGenreUrl(id)).then(function (r) {
+      if (!r.ok) throw new Error('Genre chart failed (' + r.status + ')');
+      return safeJson(r);
+    }).then(function (data) {
+      return enrichWithLookup(mapRssEntries(data));
     });
   }
 
@@ -3978,17 +4046,17 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
     render();
 
     // Text always wins: typed song/artist goes straight to iTunes (all genres).
-    // Empty text keeps the genre behavior: selected genre searches by genreTerm,
-    // All merges the genre searches of Pop + Rock + Hip Hop + Country.
+    // Empty text keeps the genre behavior: selected genre uses its RSS Top Songs
+    // chart; All merges the charts of Pop + Rock + Hip Hop + Country.
     var fetchPromise;
     if (text) {
-      fetchPromise = fetchItunes(text, false);
+      fetchPromise = fetchItunes(text);
     } else if (state.genre !== 'All') {
-      fetchPromise = fetchItunes(state.genre, true);
+      fetchPromise = fetchGenreTopSongs(state.genre);
     } else {
-      // All with empty text: search each combined genre by its genreTerm and merge.
+      // All with empty text: merge the Top Songs charts of Pop + Rock + Hip Hop + Country.
       fetchPromise = Promise.all(ALL_QUERY_GENRES.map(function (g) {
-        return fetchItunes(g, true).catch(function () { return []; });
+        return fetchGenreTopSongs(g).catch(function () { return []; });
       })).then(function (lists) {
         return lists.reduce(function (acc, l) { return acc.concat(l); }, []);
       });
