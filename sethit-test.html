@@ -4434,46 +4434,43 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
     overlay = null;
   }
 
-  /* ---------- Catalog entry: a Search banner inside the original Catalog screen.
-     The original bundle re-renders its views, so a MutationObserver re-adds it
-     whenever the Catalog tab is active. Catalog is the only search entry; the
-     Library tab shows saved songs only and gets no banner. ---------- */
+  /* ---------- Bottom nav: remove Lib and Catalog, add a Search tab.
+     The original bundle re-renders its views, so a MutationObserver keeps the
+     nav fixed after every re-render. Search is the only search entry. ---------- */
 
   var libObserver = null;
 
-  function librarySearchEntry() {
+  function fixNav() {
     var nav = document.querySelector('#root nav');
     if (!nav) return;
-    var catBtn = null;
+    var model = null;
     Array.prototype.forEach.call(nav.querySelectorAll('button'), function (b) {
       var label = (b.textContent || '').trim();
-      if (!catBtn && label.indexOf('Cat') === 0) catBtn = b;
+      if (label === 'Lib' || label === 'Catalog') {
+        b.style.display = 'none';
+        return;
+      }
+      if (b.id === 'sh-nav-search' || b.style.display === 'none') return;
+      // Prefer an inactive button as the style model (no red active class).
+      if (!model || (model.className.indexOf('text-[#a9a7b8]') === -1 &&
+                     b.className.indexOf('text-[#a9a7b8]') !== -1)) model = b;
     });
-    if (!catBtn) return;
-    var active = /\btext-\[#ff3b30\]\b/.test(catBtn.className || '');
-    var existing = document.getElementById('sh-lib-search');
-    if (!active) {
-      if (existing) existing.parentNode.removeChild(existing);
-      return;
-    }
-    if (existing) return;
-    var main = document.querySelector('#root main');
-    if (!main) return;
-    var banner = document.createElement('div');
-    banner.id = 'sh-lib-search';
-    banner.innerHTML = '<button style="display:flex;align-items:center;gap:10px;width:100%;background:#14141d;border:1px solid #3a3a4d;border-radius:16px;padding:14px 16px;color:#fff;font-weight:800;font-size:14px;cursor:pointer;margin-top:16px">' +
-      '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff3b30" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>' +
-      'Search songs — find the hits</button>';
-    banner.querySelector('button').addEventListener('click', showOverlay);
-    main.insertBefore(banner, main.firstChild);
+    if (!model || document.getElementById('sh-nav-search')) return;
+    var btn = model.cloneNode(true);
+    btn.id = 'sh-nav-search';
+    Array.prototype.forEach.call(btn.childNodes, function (n) {
+      if (n.nodeType === 3 && n.textContent.trim()) n.textContent = 'Search';
+    });
+    btn.addEventListener('click', function () { showOverlay(); });
+    model.parentNode.appendChild(btn);
   }
 
   function watchLibrary() {
     if (libObserver) return;
-    libObserver = new MutationObserver(function () { librarySearchEntry(); });
+    libObserver = new MutationObserver(function () { fixNav(); });
     var root = document.getElementById('root');
-    if (root) libObserver.observe(root, { childList: true, subtree: true });
-    librarySearchEntry();
+    if (root) libObserver.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    fixNav();
   }
 
   /* ---------- Event delegation ---------- */
@@ -4551,8 +4548,8 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
     }
   });
 
-  /* ---------- Boot: the original app boots untouched (its own bottom menu and
-     screens). We only watch for the Library tab to place the Search entry. ---------- */
+  /* ---------- Boot: the original app boots untouched. We only keep its bottom
+     nav fixed (no Lib/Catalog, one Search tab). ---------- */
 
   function boot() {
     var rootInner = document.querySelector('#root > div');
