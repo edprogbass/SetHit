@@ -574,8 +574,11 @@
   var overlay = null;
 
   function showOverlay() {
-    if (overlay && overlay.parentNode) return;
     ensureRowsLoaded();
+    if (overlay && overlay.parentNode) {
+      render();
+      return;
+    }
     overlay = document.createElement('div');
     overlay.id = 'sh-overlay';
     overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483000;background:var(--bg,#0a0a0f);overflow-y:auto;-webkit-overflow-scrolling:touch';
@@ -738,9 +741,31 @@
   /* ---------- Boot: the original app boots untouched. We only keep its bottom
      nav fixed (no Lib/Catalog, one Search tab). ---------- */
 
+  function standaloneBoot() {
+    // Standalone shell (no app bundle around): a minimal bottom menu with the
+    // three module tabs. Nothing loads until the user opens a tab.
+    var nav = document.createElement('nav');
+    nav.id = 'sh-standalone-nav';
+    nav.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:2147482000;display:flex;background:rgba(15,15,23,.98);border-top:1px solid #2a2a3d;padding-bottom:env(safe-area-inset-bottom,0px)';
+    OVERLAY_TABS.forEach(function (t) {
+      var b = document.createElement('button');
+      b.style.cssText = 'flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 0 8px;background:transparent;border:0;color:#a9a7b8;font-weight:800;font-size:11px;cursor:pointer';
+      b.innerHTML = (t.id === 'search'
+        ? '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>'
+        : '') + t.label;
+      b.addEventListener('click', function () {
+        state.view = t.id;
+        showOverlay();
+      });
+      nav.appendChild(b);
+    });
+    document.body.appendChild(nav);
+  }
+
   function boot() {
     var rootInner = document.querySelector('#root > div');
-    if (rootInner) watchLibrary();
+    if (rootInner && document.querySelector('#root nav')) watchLibrary();
+    else standaloneBoot();
   }
 
   // No fetch at page load: the saved-songs list loads on first use only.
