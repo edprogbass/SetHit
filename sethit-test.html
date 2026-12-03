@@ -3910,10 +3910,19 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
     var url = 'https://api.deezer.com/search?q=' + encodeURIComponent((artist ? artist + ' ' : '') + title) + '&limit=1';
     return fetch(url).then(function (r) {
       if (!r.ok) throw new Error('Deezer request failed (' + r.status + ')');
-      return r.json();
-    }).then(function (data) {
+      // Deezer can return an empty or truncated body; parse defensively and
+      // treat any failure as "no rank" instead of crashing the search.
+      return r.text();
+    }).then(function (text) {
+      if (!text || !text.trim()) return 0;
+      var data;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        return 0;
+      }
       var t = data && Array.isArray(data.data) && data.data[0];
-      return t && typeof t.rank === 'number' ? t.rank : 0;
+      return t && typeof t.rank === 'number' && Number.isFinite(t.rank) ? t.rank : 0;
     }).catch(function () { return 0; });
   }
 
