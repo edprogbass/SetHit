@@ -151,7 +151,11 @@
     fetchItunes(term)
       .then(function (raw) {
         var rows = buildResults(raw);
-        rows = rows.filter(function (r) { return genreMatches(r.genre, state.genre); });
+        // Genre filter only applies to empty-text (genre-driven) searches.
+        // Typed text always searches all genres.
+        if (!text) {
+          rows = rows.filter(function (r) { return genreMatches(r.genre, state.genre); });
+        }
         return Promise.all(rows.map(function (r) {
           return fetchDeezerRank(r.title, r.artist).then(function (rank) {
             r.rank = rank;
