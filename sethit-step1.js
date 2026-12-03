@@ -47,6 +47,8 @@
     searched: false,
     view: 'search',      // 'search' | 'rehearsal' | 'setlist' | 'mon' | 'com'
     musicians: [],
+    mix: null,
+    mixLoaded: false,
     musGenre: 'All',
     musLoaded: false,
     info: null,
@@ -429,26 +431,49 @@
     return sbUpdate(row.id, { version_link: link });
   }
 
-  function monitorCount(row, key) {
-    var m = row.monitors;
+  /* ---------- Monitor mix: one shared mix for the whole show ---------- */
+
+  function mixSelect() {
+    return fetch(SUPABASE_URL + '/rest/v1/sethit_monitor_mix?select=*&limit=1', { headers: sbHeaders() })
+      .then(function (r) { if (!r.ok) throw new Error('Load failed (' + r.status + ')'); return safeJson(r); })
+      .then(function (data) { return Array.isArray(data) && data[0] ? data[0] : null; });
+  }
+
+  function mixSave(patch) {
+    if (state.mix && state.mix.id) {
+      return fetch(SUPABASE_URL + '/rest/v1/sethit_monitor_mix?id=eq.' + encodeURIComponent(state.mix.id), {
+        method: 'PATCH', headers: sbHeaders(), body: JSON.stringify(patch)
+      }).then(function (r) { if (!r.ok) throw new Error('Save failed (' + r.status + ')'); });
+    }
+    return fetch(SUPABASE_URL + '/rest/v1/sethit_monitor_mix', {
+      method: 'POST', headers: sbHeaders(), body: JSON.stringify(patch)
+    }).then(function (r) { if (!r.ok) throw new Error('Save failed (' + r.status + ')'); return safeJson(r); })
+      .then(function (data) {
+        var saved = Array.isArray(data) && data[0] ? data[0] : null;
+        if (saved) state.mix = saved;
+      });
+  }
+
+  function monitorCount(key) {
+    var m = state.mix;
     return m && typeof m[key] === 'number' ? m[key] : 0;
   }
 
-  function bumpMonitor(row, key, delta) {
+  function bumpMonitor(key, delta) {
     var next = {};
-    MEMBERS.forEach(function (m) { next[m.key] = monitorCount(row, m.key); });
+    MEMBERS.forEach(function (m) { next[m.key] = monitorCount(m.key); });
     next[key] = Math.max(0, next[key] + delta);
-    row.monitors = next;
+    state.mix = Object.assign({ id: state.mix && state.mix.id }, next);
     render();
-    return sbUpdate(row.id, { monitors: next });
+    return mixSave(next);
   }
 
   function clearAllMonitors() {
-    state.rows.forEach(function (r) { r.monitors = {}; });
+    var next = {};
+    MEMBERS.forEach(function (m) { next[m.key] = 0; });
+    state.mix = Object.assign({ id: state.mix && state.mix.id }, next);
     render();
-    Promise.all(state.rows.map(function (r) {
-      return sbUpdate(r.id, { monitors: {} });
-    })).catch(function () { /* counters reset on next load anyway */ });
+    mixSave(next).catch(function () { /* counters reset on next load anyway */ });
   }
 
   /* ---------- Community: musician list (no chat yet) ---------- */
@@ -658,29 +683,22 @@
   }
 
   function monScreenHTML() {
-    var songs = setlistSongs();
-    var list = songs.length ? songs.map(function (row) {
-      var monitors = '<div class="sh-monitors">' + MEMBERS.map(function (m) {
-        return '<div class="sh-mon">' +
-          '<span class="sh-mon-label">' + esc(m.label) + '</span>' +
-          '<span class="sh-mon-count">' + monitorCount(row, m.key) + '</span>' +
-          '<div class="sh-mon-btns">' +
-          '<button class="sh-mon-btn" data-mon-minus="' + m.key + '" data-row="' + esc(row.id) + '" aria-label="Less ' + esc(m.label) + '">−</button>' +
-          '<button class="sh-mon-btn" data-mon-plus="' + m.key + '" data-row="' + esc(row.id) + '" aria-label="More ' + esc(m.label) + '">+</button>' +
-          '</div></div>';
-      }).join('') + '</div>';
-      return '<div class="sh-card">' +
-        (row.artwork_url ? '<img class="sh-cover" src="' + esc(row.artwork_url) + '" alt="">' : '<div class="sh-cover"></div>') +
-        '<div class="sh-meta"><div class="sh-title">' + esc(row.title) + '</div>' +
-        '<div class="sh-artist">' + esc(row.artist) + '</div></div>' +
-        '</div>' + monitors;
-    }).join('') : '<div class="sh-empty">Add songs from Rehearsal</div>';
+    var mix = '<div class="sh-monitors">' + MEMBERS.map(function (m) {
+      return '<div class="sh-mon">' +
+        '<span class="sh-mon-label">' + esc(m.label) + '</span>' +
+        '<span class="sh-mon-count">' + monitorCount(m.key) + '</span>' +
+        '<div class="sh-mon-btns">' +
+        '<button class="sh-mon-btn" data-mon-minus="' + m.key + '" aria-label="Less ' + esc(m.label) + '">−</button>' +
+        '<button class="sh-mon-btn" data-mon-plus="' + m.key + '" aria-label="More ' + esc(m.label) + '">+</button>' +
+        '</div></div>';
+    }).join('') + '</div>';
 
     return '<div class="sh-screen">' +
       '<div class="sh-mon-head"><h2 class="sh-h2" style="margin:0">Monitor</h2>' +
-      (songs.length ? '<button class="sh-btn-clear" id="sh-mon-clear">Clear</button>' : '') +
+      '<button class="sh-btn-clear" id="sh-mon-clear">Clear</button>' +
       '</div>' +
-      '<div class="sh-list">' + list + '</div>' +
+      '<p class="sh-avail" style="margin-top:0">One mix for the whole show</p>' +
+      mix +
       '</div>';
   }
 
@@ -741,6 +759,18 @@
 
   function showOverlay() {
     ensureRowsLoaded();
+    if (state.view === 'mon' && !state.mixLoaded) {
+      state.mixLoading = true;
+      mixSelect().then(function (mix) {
+        state.mix = mix;
+      }).catch(function () {
+        state.mix = null;
+      }).then(function () {
+        state.mixLoaded = true;
+        state.mixLoading = false;
+        render();
+      });
+    }
     if (overlay && overlay.parentNode) {
       render();
       return;
@@ -906,9 +936,7 @@
       return;
     }
     if (t.dataset.monPlus || t.dataset.monMinus) {
-      var mid = t.dataset.row;
-      var mm = state.rows.filter(function (r) { return r.id === mid; })[0];
-      if (mm) bumpMonitor(mm, t.dataset.monPlus || t.dataset.monMinus, t.dataset.monPlus ? 1 : -1).catch(function () { render(); });
+      bumpMonitor(t.dataset.monPlus || t.dataset.monMinus, t.dataset.monPlus ? 1 : -1).catch(function () { render(); });
       return;
     }
     if (t.id === 'sh-mon-clear') {
