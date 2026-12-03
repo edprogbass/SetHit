@@ -103,6 +103,9 @@
     var g = normalize(itunesGenreName);
     if (!g) return false;
     // Strict exact match: "Pop" only Pop, "Hard Rock" only Hard Rock. No mixing.
+    // Exception: iTunes labels Alternative songs as "Alternative Rock", so the
+    // Alternative chip must accept it (it was wiping out every result).
+    if (selected === 'Alternative') return g === 'alternative' || g === 'alternative rock' || g === 'alternative & indie' || g === 'indie';
     if (selected === 'Hip Hop') return g === 'hip hop' || g === 'rap' || g === 'hip-hop/rap';
     return g === normalize(selected);
   }
