@@ -27,6 +27,14 @@
     'Hip Hop': 18
   };
   var STATUSES = ['Not Started', 'Learning', 'Ready'];
+  var MEMBERS = [
+    { key: 'gtr', label: 'Gtr' },
+    { key: 'bass', label: 'Bass' },
+    { key: 'keys', label: 'Keys' },
+    { key: 'vox', label: 'Vox' },
+    { key: 'drums', label: 'Drums' },
+    { key: 'click', label: 'Click' }
+  ];
 
   var state = {
     rows: [],            // all rehearsal rows from Supabase (in_rehearsal true and false)
@@ -383,6 +391,20 @@
     return sbUpdate(row.id, { version_link: link });
   }
 
+  function monitorCount(row, key) {
+    var m = row.monitors;
+    return m && typeof m[key] === 'number' ? m[key] : 0;
+  }
+
+  function bumpMonitor(row, key, delta) {
+    var next = {};
+    MEMBERS.forEach(function (m) { next[m.key] = monitorCount(row, m.key); });
+    next[key] = Math.max(0, next[key] + delta);
+    row.monitors = next;
+    render();
+    return sbUpdate(row.id, { monitors: next });
+  }
+
   /* ---------- Rendering ---------- */
 
   function esc(s) {
@@ -525,11 +547,20 @@
   function monScreenHTML() {
     var songs = setlistSongs();
     var list = songs.length ? songs.map(function (row) {
+      var monitors = '<div class="sh-monitors">' + MEMBERS.map(function (m) {
+        return '<div class="sh-mon">' +
+          '<span class="sh-mon-label">' + esc(m.label) + '</span>' +
+          '<span class="sh-mon-count">' + monitorCount(row, m.key) + '</span>' +
+          '<div class="sh-mon-btns">' +
+          '<button class="sh-mon-btn" data-mon-minus="' + m.key + '" data-row="' + esc(row.id) + '" aria-label="Less ' + esc(m.label) + '">−</button>' +
+          '<button class="sh-mon-btn" data-mon-plus="' + m.key + '" data-row="' + esc(row.id) + '" aria-label="More ' + esc(m.label) + '">+</button>' +
+          '</div></div>';
+      }).join('') + '</div>';
       return '<div class="sh-card">' +
         (row.artwork_url ? '<img class="sh-cover" src="' + esc(row.artwork_url) + '" alt="">' : '<div class="sh-cover"></div>') +
         '<div class="sh-meta"><div class="sh-title">' + esc(row.title) + '</div>' +
         '<div class="sh-artist">' + esc(row.artist) + '</div></div>' +
-        '</div>';
+        '</div>' + monitors;
     }).join('') : '<div class="sh-empty">Add songs from Rehearsal</div>';
 
     return '<div class="sh-screen">' +
@@ -733,6 +764,12 @@
       var rid = t.dataset.up || t.dataset.down;
       var rm = state.rows.filter(function (r) { return r.id === rid; })[0];
       if (rm) moveSetlistSong(rm, t.dataset.up ? -1 : 1);
+      return;
+    }
+    if (t.dataset.monPlus || t.dataset.monMinus) {
+      var mid = t.dataset.row;
+      var mm = state.rows.filter(function (r) { return r.id === mid; })[0];
+      if (mm) bumpMonitor(mm, t.dataset.monPlus || t.dataset.monMinus, t.dataset.monPlus ? 1 : -1).catch(function () { render(); });
       return;
     }
   });
