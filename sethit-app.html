@@ -602,18 +602,40 @@
 
   /* ---------- Community: musician list (no chat yet) ---------- */
 
+  var MUSICIAN_SEED = [
+    { name: 'Carlos Ríos', band: 'La Norteña', genre: 'Rock' },
+    { name: 'Ana Torres', band: null, genre: 'Jazz' },
+    { name: 'Martín López', band: 'Bachelores', genre: 'Pop' },
+    { name: 'Sofía Vega', band: null, genre: 'Rock' },
+    { name: 'Diego Paz', band: 'Camino Sur', genre: 'Blues' }
+  ];
+
   function loadMusicians() {
     if (state.musLoaded || state.musLoading) return;
     state.musLoading = true;
     fetch(SUPABASE_URL + '/rest/v1/musicians?select=*&order=created_at.asc', { headers: sbHeaders() })
       .then(function (r) { if (!r.ok) throw new Error('Load failed (' + r.status + ')'); return safeJson(r); })
-      .then(function (data) { state.musicians = Array.isArray(data) ? data : []; })
+      .then(function (data) {
+        state.musicians = Array.isArray(data) ? data : [];
+        if (!state.musicians.length) return seedMusicians();
+      })
       .catch(function () { state.musicians = []; })
       .then(function () {
         state.musLoaded = true;
         state.musLoading = false;
         render();
       });
+  }
+
+  function seedMusicians() {
+    // Empty table: insert the example musicians so Com never shows blank.
+    return fetch(SUPABASE_URL + '/rest/v1/musicians', {
+      method: 'POST', headers: sbHeaders(), body: JSON.stringify(MUSICIAN_SEED)
+    }).then(function (r) { if (!r.ok) throw new Error('Seed failed (' + r.status + ')'); return safeJson(r); })
+      .then(function (data) {
+        if (Array.isArray(data) && data.length) state.musicians = data;
+      })
+      .catch(function () { state.musicians = MUSICIAN_SEED.slice(); });
   }
 
   /* ---------- Rendering ---------- */
@@ -1102,6 +1124,7 @@
       b.addEventListener('click', function () {
         state.view = t.id;
         showOverlay();
+        if (state.view === 'com') loadMusicians();
         updateStandaloneNav();
       });
       nav.appendChild(b);
