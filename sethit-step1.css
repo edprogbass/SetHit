@@ -83,6 +83,21 @@
 .sh-mon-btn:active{transform:scale(.94)}
 .sh-mon-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px}
 .sh-mon-head .sh-btn-clear{margin-left:0}
+
+/* ---- Rehearsal info box (date / place / Save) ---- */
+.sh-info{background:#14141d;border:1px solid #2a2a3d;border-radius:16px;padding:14px;margin-top:16px}
+.sh-info-fields{display:flex;gap:10px;flex-wrap:wrap}
+.sh-info-field{flex:1;min-width:130px;display:flex;flex-direction:column;gap:5px}
+.sh-info-field span{color:#a9a7b8;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.sh-info-field input{background:#1c1c28;border:1px solid #3a3a4d;border-radius:10px;padding:9px 12px;color:#fff;font:inherit;font-size:13px;outline:0;transition:border-color .15s;width:100%;box-sizing:border-box;color-scheme:dark}
+.sh-info-field input:focus{border-color:#ff3b30}
+.sh-info-btns{display:flex;gap:10px;margin-top:12px}
+.sh-btn-save{flex:1;background:#ff3b30;color:#fff;border:0;border-radius:12px;padding:10px 12px;font-weight:800;font-size:12px;cursor:pointer;transition:transform .12s,filter .15s}
+.sh-btn-save:hover{filter:brightness(1.08)}
+.sh-btn-save:active{transform:scale(.97)}
+.sh-btn-cant{background:transparent;color:#a9a7b8;border:1px solid #3a3a4d;border-radius:12px;padding:10px 12px;font-weight:800;font-size:12px;cursor:pointer;transition:all .15s;flex-shrink:0}
+.sh-btn-cant:hover{color:#fff;border-color:#ff3b30}
+.sh-btn-cant.on{background:#f5c518;border-color:#f5c518;color:#0a0a0f}
 .sh-avatar{display:flex;align-items:center;justify-content:center;background:#2a2a3d;color:#fff;font-weight:900;font-size:20px}
 
 /* ---- Set (settings) ---- */

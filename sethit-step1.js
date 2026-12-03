@@ -49,6 +49,8 @@
     musicians: [],
     musGenre: 'All',
     musLoaded: false,
+    info: null,
+    infoLoaded: false,
     rowsLoaded: false,
     rowsLoading: false,
     audio: null,
@@ -85,6 +87,27 @@
       method: 'POST', headers: sbHeaders(), body: JSON.stringify(row)
     }).then(function (r) { if (!r.ok) throw new Error('Save failed (' + r.status + ')'); return safeJson(r); })
       .then(function (data) { return Array.isArray(data) ? data : []; });
+  }
+
+  function infoSelect() {
+    return fetch(SUPABASE_URL + '/rest/v1/sethit_rehearsal_info?select=*&limit=1', { headers: sbHeaders() })
+      .then(function (r) { if (!r.ok) throw new Error('Load failed (' + r.status + ')'); return safeJson(r); })
+      .then(function (data) { return Array.isArray(data) && data[0] ? data[0] : null; });
+  }
+
+  function infoSave(patch) {
+    if (state.info && state.info.id) {
+      return fetch(SUPABASE_URL + '/rest/v1/sethit_rehearsal_info?id=eq.' + encodeURIComponent(state.info.id), {
+        method: 'PATCH', headers: sbHeaders(), body: JSON.stringify(patch)
+      }).then(function (r) { if (!r.ok) throw new Error('Save failed (' + r.status + ')'); });
+    }
+    return fetch(SUPABASE_URL + '/rest/v1/sethit_rehearsal_info', {
+      method: 'POST', headers: sbHeaders(), body: JSON.stringify(patch)
+    }).then(function (r) { if (!r.ok) throw new Error('Save failed (' + r.status + ')'); return safeJson(r); })
+      .then(function (data) {
+        var saved = Array.isArray(data) && data[0] ? data[0] : null;
+        if (saved) state.info = saved;
+      });
   }
 
   function sbUpdate(id, patch) {
@@ -313,6 +336,19 @@
     });
   }
 
+  function saveRehearsalInfo(date, place) {
+    var patch = { rehearsal_date: date || null, place: place || null };
+    state.info = Object.assign(state.info || { id: null }, patch);
+    render();
+    infoSave(patch).catch(function () { render(); });
+  }
+
+  function saveCantMakeIt() {
+    state.info = Object.assign(state.info || { id: null }, { response: 'cant' });
+    render();
+    infoSave({ response: 'cant' }).catch(function () { render(); });
+  }
+
   function setlistSongs() {
     return state.rows
       .filter(function (r) { return r.in_setlist; })
@@ -507,6 +543,18 @@
   function rehearsalScreenHTML() {
     var active = state.rows.filter(function (r) { return r.in_rehearsal; });
     var available = state.rows.filter(function (r) { return !r.in_rehearsal; });
+    if (!state.infoLoaded) {
+      state.infoLoading = true;
+      infoSelect().then(function (info) {
+        state.info = info;
+      }).catch(function () {
+        state.info = null;
+      }).then(function () {
+        state.infoLoaded = true;
+        state.infoLoading = false;
+        render();
+      });
+    }
 
     function statusButtons(row) {
       return '<div class="sh-statusbar">' + STATUSES.map(function (st) {
@@ -532,6 +580,19 @@
         '</div>';
     }).join('') : '<div class="sh-empty">No songs in rehearsal yet. Add some from the Search tab.</div>';
 
+    var info = state.info || { rehearsal_date: '', place: '', response: '' };
+    var infoBox = '<div class="sh-info">' +
+      '<div class="sh-info-fields">' +
+      '<label class="sh-info-field"><span>Date</span>' +
+      '<input id="sh-info-date" type="date" value="' + esc(info.rehearsal_date || '') + '"></label>' +
+      '<label class="sh-info-field"><span>Place</span>' +
+      '<input id="sh-info-place" type="text" placeholder="Where?" value="' + esc(info.place || '') + '"></label>' +
+      '</div>' +
+      '<div class="sh-info-btns">' +
+      '<button class="sh-btn-save" id="sh-info-save">Save Rehearsal</button>' +
+      '<button class="sh-btn-cant' + (info.response === 'cant' ? ' on' : '') + '" id="sh-info-cant">Can\'t make it</button>' +
+      '</div></div>';
+
     var availList = available.length ? available.map(function (row) {
       return '<div class="sh-card">' +
         '<input type="checkbox" class="sh-check" aria-label="Select ' + esc(row.title) + '" data-row="' + esc(row.id) + '">' +
@@ -544,6 +605,7 @@
 
     return '<div class="sh-screen">' +
       '<h2 class="sh-h2">Rehearsal</h2>' +
+      infoBox +
       (active.length ? '' : '') + activeList +
       '<hr class="sh-sep">' +
       '<p class="sh-avail">Available from Library / Setlist — tap to add</p>' +
@@ -851,6 +913,16 @@
     }
     if (t.id === 'sh-mon-clear') {
       clearAllMonitors();
+      return;
+    }
+    if (t.id === 'sh-info-save') {
+      var d = document.getElementById('sh-info-date');
+      var p = document.getElementById('sh-info-place');
+      saveRehearsalInfo(d ? d.value : '', p ? p.value : '');
+      return;
+    }
+    if (t.id === 'sh-info-cant') {
+      saveCantMakeIt();
       return;
     }
     if (t.dataset.musgenre) {
