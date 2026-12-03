@@ -3871,6 +3871,8 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
     error: '',
     searched: false,
     view: 'search',      // 'search' | 'rehearsal' | 'setlist'
+    rowsLoaded: false,
+    rowsLoading: false,
     audio: null,
     playingId: null
   };
@@ -4407,6 +4409,7 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
 
   function showOverlay() {
     if (overlay && overlay.parentNode) return;
+    ensureRowsLoaded();
     overlay = document.createElement('div');
     overlay.id = 'sh-overlay';
     overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483000;background:var(--bg,#0a0a0f);overflow-y:auto;-webkit-overflow-scrolling:touch';
@@ -4439,38 +4442,48 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
      nav fixed after every re-render. Search is the only search entry. ---------- */
 
   var libObserver = null;
+  var navFixing = false;
 
   function fixNav() {
-    var nav = document.querySelector('#root nav');
-    if (!nav) return;
-    var firstVisible = null;
-    var model = null;
-    Array.prototype.forEach.call(nav.querySelectorAll('button'), function (b) {
-      var label = (b.textContent || '').trim();
-      if (label === 'Lib' || label === 'Catalog') {
-        b.style.display = 'none';
-        return;
+    // Guard + write-only-when-changed: any DOM write here re-triggers the
+    // MutationObserver, so a run that changes nothing must stay a no-op or
+    // the page freezes in an observer loop.
+    if (navFixing) return;
+    navFixing = true;
+    try {
+      var nav = document.querySelector('#root nav');
+      if (!nav) return;
+      var firstVisible = null;
+      var model = null;
+      Array.prototype.forEach.call(nav.querySelectorAll('button'), function (b) {
+        var label = (b.textContent || '').trim();
+        if (label === 'Lib' || label === 'Catalog') {
+          if (b.style.display !== 'none') b.style.display = 'none';
+          return;
+        }
+        if (b.id === 'sh-nav-search' || b.style.display === 'none') return;
+        if (!firstVisible) firstVisible = b;
+        // Prefer an inactive button as the style model (no red active class).
+        if (!model || (model.className.indexOf('text-[#a9a7b8]') === -1 &&
+                       b.className.indexOf('text-[#a9a7b8]') !== -1)) model = b;
+      });
+      if (!model || !firstVisible) return;
+      var btn = document.getElementById('sh-nav-search');
+      if (!btn) {
+        btn = model.cloneNode(true);
+        btn.id = 'sh-nav-search';
+        btn.addEventListener('click', function () { showOverlay(); });
+        // Insert Search as the first tab of the original menu.
+        model.parentNode.insertBefore(btn, firstVisible);
       }
-      if (b.id === 'sh-nav-search') return;
-      if (b.style.display === 'none') return;
-      if (!firstVisible) firstVisible = b;
-      // Prefer an inactive button as the style model (no red active class).
-      if (!model || (model.className.indexOf('text-[#a9a7b8]') === -1 &&
-                     b.className.indexOf('text-[#a9a7b8]') !== -1)) model = b;
-    });
-    if (!model || !firstVisible) return;
-    var btn = document.getElementById('sh-nav-search');
-    if (!btn) {
-      btn = model.cloneNode(true);
-      btn.id = 'sh-nav-search';
-      btn.addEventListener('click', function () { showOverlay(); });
-      // Insert Search as the first tab of the original menu.
-      model.parentNode.insertBefore(btn, firstVisible);
+      if (btn.className !== model.className) btn.className = model.className;
+      if ((btn.textContent || '').trim() !== 'Search') {
+        // Same icon size/stroke as the other tabs, but a magnifying glass.
+        btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>Search';
+      }
+    } finally {
+      navFixing = false;
     }
-    // Same icon size/stroke as the other tabs, but a magnifying glass.
-    btn.className = model.className;
-    btn.style.display = '';
-    btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>Search';
   }
 
   function watchLibrary() {
@@ -4564,13 +4577,22 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
     if (rootInner) watchLibrary();
   }
 
+  // No fetch at page load: the saved-songs list loads on first use only.
   function loadAndBoot() {
+    boot();
+  }
+
+  function ensureRowsLoaded() {
+    if (state.rowsLoaded || state.rowsLoading) return;
+    state.rowsLoading = true;
     sbSelect().then(function (rows) {
       state.rows = Array.isArray(rows) ? rows : [];
     }).catch(function () {
       state.rows = [];
     }).then(function () {
-      boot();
+      state.rowsLoaded = true;
+      state.rowsLoading = false;
+      render();
     });
   }
 
