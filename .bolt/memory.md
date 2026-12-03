@@ -2,9 +2,9 @@
 
 ## Product intent & audience
 
-- **SetHit**: app musical con grupos y sincronización en tiempo real vía Supabase Realtime. El desarrollo avanza por pasos numerados incrementales.
-- Funcionalidad de búsqueda de canciones ya operativa: iTunes (identidad + sample 30s) + Deezer rank (popularidad, orden descendente por rank). Sin YouTube, sin Last.fm, sin API keys.
-- Inglés como idioma de la UI de la app.
+- **SetHit**: app musical con grupos y sincronización en tiempo real vía Supabase Realtime. Desarrollo por pasos numerados incrementales.
+- Búsqueda de canciones prevista: iTunes (identidad + sample 30s) + Deezer rank (orden descendente por popularidad). Sin YouTube, sin Last.fm, sin API keys.
+- UI de la app en inglés.
 
 ## Brand personality & voice
 
@@ -13,26 +13,25 @@
 
 ## Visual design & UX direction
 
-- **No construir desde cero**: existe un diseño establecido que debe preservarse sin alterar colores, tipografía (Space Mono Bold en nombres de canciones) ni tamaños de cajas.
-- El `index.html` en GitHub es solo un **wrapper de vista previa** (guardado desde Netlify), no el código real del proyecto.
-- Header de Search: barra SetHit (icono 3 líneas blancas en cuadro rojo + "Set" blanco / "Hit" rojo + tagline "Play only hits"), debajo el nombre del grupo en grande (del registro del usuario) + "Let's find the song people love most".
-- Bottom nav (nuevo plan): pestañas Search 🔍, Rehearsal, Setlist, Mon, Com, Set. Library y Catalog se eliminan de la nav (Library/Saved se conserva como datos/función, no como pestaña).
-- Rehearsal: filas con portada/título/artista SIN rank ni sample; 3 estados con colores Not Started (blanco) / Learning (amarillo) / Ready (verde), uno activo a la vez; sección inferior "Available from Library / Setlist — tap to add".
+- Existe un diseño establecido que debe preservarse sin alterar colores, tipografía (Space Mono Bold en nombres de canciones), tamaños de cajas ni estructura.
+- Header de Search (plan): barra SetHit (icono 3 líneas blancas en cuadro rojo + "Set" blanco / "Hit" rojo + tagline "Play only hits"), nombre del grupo en grande + "Let's find the song people love most".
+- Bottom nav (plan): Search 🔍, Rehearsal, Setlist, Mon, Com, Set. Library y Catalog fuera de la nav (Library/Saved se conserva como datos/función).
+- Rehearsal (plan): filas con portada/título/artista SIN rank ni sample; 3 estados Not Started (blanco) / Learning (amarillo) / Ready (verde), uno activo a la vez; sección "Available from Library / Setlist — tap to add".
 
 ## Decisions, constraints & rationale
 
 - **Restricción crítica**: no romper el diseño actual ni tocar Library, Setlist, Venue, Community, Settings, ni datos guardados.
-- **Flujo de trabajo / base del proyecto**: la base autoritativa es el código real del usuario (nunca reconstruir ni asumir código a partir del wrapper de GitHub).
-  - Intento previo: usuario pidió descargar la app desde `https://gleeful-paletas-6abd0c.netlify.app`; la descarga falló porque el sitio Netlify está protegido por login (redirect a `app.netlify.com/edge-access`). No se tocó nada del proyecto.
-  - Acordado: usuario hará público el sitio en Netlify (Site configuration → Access control) o, preferiblemente, pegará el archivo real vía Code view / chatbox.
-- **Stack confirmado**: Supabase (Realtime; migraciones de grupos y sesión live existen en el repo; no hay aún código fuente de la app en el repo).
-- **Paso actual (Search + Rehearsal)**:
-  - Botón "+ Add" en Search envía directo a Rehearsal con estado "Not Started" (ya no a Saved); la canción también queda en pool Available; si ya está, botón "✓ In Rehearsal" deshabilitado.
-  - Rehearsal: "+ Add version link" (prompt, guarda link por canción, muestra "Open version ↗"); botón X retira la canción a Available conservando su estado guardado; "Add to Rehearsal" la restaura con ese mismo estado.
-  - Test de aceptación: buscar "photograph" → ordenada por popularidad → + Add → aparece en Rehearsal "Not Started" → Learning → X → baja a Available con Learning → volver a añadir conserva Learning.
+- **Base autoritativa = código real del usuario**. `index copy.html` (subido por el usuario) es la versión válida y completa de su app; el `index.html` viejo en GitHub es solo el wrapper de Netlify y debe ignorarse. No reconstruir desde cero.
+- Verificación de `index copy.html`: contiene la app completa (Library, Setlist, Venue, Community, Settings intactos) pero **NO** incluye las funciones nuevas del Paso 1 (sin iTunes/Deezer search, sin pestaña Rehearsal, sin estados).
+- Propuesto al usuario: implementar el Paso 1 (buscador, pestaña Search, Rehearsal con 3 estados) **sobre** `index copy.html`, añadiendo sin alterar lo existente. Pendiente confirmación del usuario ("adelante con la 2").
+- **Stack confirmado**: Supabase (Realtime; migraciones de grupos y sesión live existen en el repo; no hay código fuente de la app en el repo).
+- **Paso 1 (Search + Rehearsal) — comportamiento acordado**:
+  - "+ Add" en Search envía a Rehearsal como "Not Started"; la canción también queda en pool Available; si ya está, botón "✓ In Rehearsal" deshabilitado.
+  - Rehearsal: "+ Add version link" (prompt, guarda link por canción, muestra "Open version ↗"); X retira la canción a Available conservando su estado; "Add to Rehearsal" la restaura con ese estado.
+  - Test de aceptación: "photograph" → orden por popularidad → + Add → Rehearsal "Not Started" → Learning → X → Available con Learning → re-añadir conserva Learning.
 
 ## Open questions & assumptions
 
-- El código real de la app sigue pendiente: la URL de Netlify está protegida por acceso y aún no se ha entregado el archivo. Pendiente confirmar si el usuario hace el sitio público o pega el código directamente.
-- Estructura técnica completa del app (framework, organización de archivos) desconocida hasta recibir el código.
-- Contenido/alcance de las pestañas Mon, Com, Set y de pasos posteriores aún no definidos.
+- Pendiente confirmación del usuario para implementar el Paso 1 sobre `index copy.html` (opción 2 propuesta).
+- Estructura técnica interna de `index copy.html` (framework/organización) aún por mapear al comenzar el trabajo.
+- Contenido/alcance de las pestañas Mon, Com, Set y pasos posteriores sin definir.
