@@ -624,6 +624,22 @@
       '</div>';
   }
 
+  function settingsScreenHTML() {
+    return '<div class="sh-screen">' +
+      '<h2 class="sh-h2">Settings</h2>' +
+      '<div class="sh-card" style="padding:16px">' +
+      '<div class="sh-set-row">' +
+      '<span class="sh-set-label">Band name</span>' +
+      '<span class="sh-set-value">' + esc(groupName()) + '</span>' +
+      '</div>' +
+      '<div class="sh-set-row">' +
+      '<span class="sh-set-label">Language</span>' +
+      '<span class="sh-set-value">English / Español</span>' +
+      '</div>' +
+      '</div>' +
+      '</div>';
+  }
+
   function render() {
     updateStandaloneNav();
     var screen = document.getElementById('sh-screen');
@@ -632,6 +648,7 @@
       : state.view === 'setlist' ? setlistScreenHTML()
       : state.view === 'mon' ? monScreenHTML()
       : state.view === 'com' ? comScreenHTML()
+      : state.view === 'set' ? settingsScreenHTML()
       : rehearsalScreenHTML();
     screen.innerHTML = html;
     var q = document.getElementById('sh-q');
@@ -656,7 +673,8 @@
     { id: 'rehearsal', label: 'Rehearsal' },
     { id: 'setlist', label: 'Setlist' },
     { id: 'mon', label: 'Mon' },
-    { id: 'com', label: 'Com' }
+    { id: 'com', label: 'Com' },
+    { id: 'set', label: 'Set' }
   ];
 
   var overlay = null;
