@@ -94,6 +94,7 @@
 .sh-mon-btn:active{transform:scale(.94)}
 .sh-mon-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px}
 .sh-mon-head .sh-btn-clear{margin-left:0}
+.sh-avatar{display:flex;align-items:center;justify-content:center;background:#2a2a3d;color:#fff;font-weight:900;font-size:20px}
 </style>
 </head>
 <body>
@@ -128,6 +129,7 @@
     'Hip Hop': 18
   };
   var STATUSES = ['Not Started', 'Learning', 'Ready'];
+  var MUSICIAN_GENRES = ['All', 'Rock', 'Hard Rock', 'Pop', 'Metal', 'Alternative', 'Blues', 'Jazz', 'Latin', 'Country'];
   var MEMBERS = [
     { key: 'gtr', label: 'Gtr' },
     { key: 'bass', label: 'Bass' },
@@ -145,7 +147,10 @@
     loading: false,
     error: '',
     searched: false,
-    view: 'search',      // 'search' | 'rehearsal' | 'setlist'
+    view: 'search',      // 'search' | 'rehearsal' | 'setlist' | 'mon' | 'com'
+    musicians: [],
+    musGenre: 'All',
+    musLoaded: false,
     rowsLoaded: false,
     rowsLoading: false,
     audio: null,
@@ -514,6 +519,22 @@
     })).catch(function () { /* counters reset on next load anyway */ });
   }
 
+  /* ---------- Community: musician list (no chat yet) ---------- */
+
+  function loadMusicians() {
+    if (state.musLoaded || state.musLoading) return;
+    state.musLoading = true;
+    fetch(SUPABASE_URL + '/rest/v1/musicians?select=*&order=created_at.asc', { headers: sbHeaders() })
+      .then(function (r) { if (!r.ok) throw new Error('Load failed (' + r.status + ')'); return safeJson(r); })
+      .then(function (data) { state.musicians = Array.isArray(data) ? data : []; })
+      .catch(function () { state.musicians = []; })
+      .then(function () {
+        state.musLoaded = true;
+        state.musLoading = false;
+        render();
+      });
+  }
+
   /* ---------- Rendering ---------- */
 
   function esc(s) {
@@ -653,6 +674,31 @@
       '</div>';
   }
 
+  function comScreenHTML() {
+    var chips = MUSICIAN_GENRES.map(function (g) {
+      return '<button type="button" class="sh-chip' + (state.musGenre === g ? ' on' : '') + '" data-musgenre="' + esc(g) + '">' + esc(g) + '</button>';
+    }).join('');
+
+    var list = state.musicians.filter(function (m) {
+      return state.musGenre === 'All' || normalize(m.genre) === normalize(state.musGenre);
+    });
+    var cards = list.length ? list.map(function (m) {
+      var band = m.band ? esc(m.band) : 'buscando banda';
+      return '<div class="sh-card">' +
+        '<div class="sh-cover sh-avatar">' + esc((m.name || '?').charAt(0).toUpperCase()) + '</div>' +
+        '<div class="sh-meta"><div class="sh-title">' + esc(m.name) + '</div>' +
+        '<div class="sh-artist">' + band + '</div>' +
+        '<span class="sh-genre-tag">' + esc(m.genre) + '</span></div>' +
+        '</div>';
+    }).join('') : '<div class="sh-empty">No musicians in this genre yet.</div>';
+
+    return '<div class="sh-screen">' +
+      '<h2 class="sh-h2">Community</h2>' +
+      '<div class="sh-genres" style="margin-top:0">' + chips + '</div>' +
+      '<div class="sh-list">' + cards + '</div>' +
+      '</div>';
+  }
+
   function monScreenHTML() {
     var songs = setlistSongs();
     var list = songs.length ? songs.map(function (row) {
@@ -687,6 +733,7 @@
     var html = state.view === 'search' ? searchScreenHTML()
       : state.view === 'setlist' ? setlistScreenHTML()
       : state.view === 'mon' ? monScreenHTML()
+      : state.view === 'com' ? comScreenHTML()
       : rehearsalScreenHTML();
     screen.innerHTML = html;
     var q = document.getElementById('sh-q');
@@ -710,7 +757,8 @@
     { id: 'search', label: 'Search' },
     { id: 'rehearsal', label: 'Rehearsal' },
     { id: 'setlist', label: 'Setlist' },
-    { id: 'mon', label: 'Mon' }
+    { id: 'mon', label: 'Mon' },
+    { id: 'com', label: 'Com' }
   ];
 
   var overlay = null;
@@ -737,7 +785,11 @@
       var t = e.target.closest ? e.target.closest('button') : null;
       if (!t) return;
       if (t.id === 'sh-ovl-close') { closeOverlay(); return; }
-      if (t.dataset.otab) { state.view = t.dataset.otab; render(); }
+      if (t.dataset.otab) {
+        state.view = t.dataset.otab;
+        if (state.view === 'com') loadMusicians();
+        render();
+      }
     });
     render();
   }
@@ -885,6 +937,11 @@
     }
     if (t.id === 'sh-mon-clear') {
       clearAllMonitors();
+      return;
+    }
+    if (t.dataset.musgenre) {
+      state.musGenre = t.dataset.musgenre;
+      render();
       return;
     }
   });

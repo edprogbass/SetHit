@@ -83,3 +83,4 @@
 .sh-mon-btn:active{transform:scale(.94)}
 .sh-mon-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px}
 .sh-mon-head .sh-btn-clear{margin-left:0}
+.sh-avatar{display:flex;align-items:center;justify-content:center;background:#2a2a3d;color:#fff;font-weight:900;font-size:20px}
