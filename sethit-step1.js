@@ -530,6 +530,7 @@
   }
 
   function render() {
+    updateStandaloneNav();
     var screen = document.getElementById('sh-screen');
     if (!screen) return;
     var html = state.view === 'search' ? searchScreenHTML()
@@ -756,10 +757,19 @@
       b.addEventListener('click', function () {
         state.view = t.id;
         showOverlay();
+        updateStandaloneNav();
       });
       nav.appendChild(b);
     });
     document.body.appendChild(nav);
+  }
+
+  function updateStandaloneNav() {
+    var nav = document.getElementById('sh-standalone-nav');
+    if (!nav) return;
+    Array.prototype.forEach.call(nav.children, function (b) {
+      b.style.color = b.textContent.trim() === state.view ? '#ff3b30' : '#a9a7b8';
+    });
   }
 
   function boot() {
