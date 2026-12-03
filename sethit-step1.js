@@ -125,11 +125,33 @@
       '&media=music&entity=song&limit=50';
   }
 
+  function jsonp(url) {
+    // JSONP via <script> + callback: iTunes wraps the JSON in the callback
+    // name, so the response reaches the app even when fetch/CORS fails.
+    return new Promise(function (resolve, reject) {
+      var cb = 'shJsonp_' + Math.random().toString(36).slice(2);
+      var script = document.createElement('script');
+      var done = false;
+      function cleanup() {
+        if (window[cb]) { try { delete window[cb]; } catch (e) { window[cb] = undefined; } }
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+      function finish(ok, value) {
+        if (done) return;
+        done = true;
+        cleanup();
+        if (ok) resolve(value); else reject(value);
+      }
+      var timer = setTimeout(function () { finish(false, new Error('JSONP timeout')); }, 10000);
+      window[cb] = function (data) { clearTimeout(timer); finish(true, data); };
+      script.onerror = function () { clearTimeout(timer); finish(false, new Error('JSONP failed')); };
+      script.src = url + (url.indexOf('?') === -1 ? '?' : '&') + 'callback=' + cb;
+      document.head.appendChild(script);
+    });
+  }
+
   function fetchItunes(term) {
-    return fetch(itunesUrl(term)).then(function (r) {
-      if (!r.ok) throw new Error('iTunes request failed (' + r.status + ')');
-      return safeJson(r);
-    }).then(function (data) {
+    return jsonp(itunesUrl(term)).then(function (data) {
       return (data && Array.isArray(data.results)) ? data.results : [];
     });
   }
@@ -196,10 +218,7 @@
     }
     var id = GENRE_RSS_IDS[genre];
     if (!id) return Promise.resolve([]);
-    return fetch(rssGenreUrl(id)).then(function (r) {
-      if (!r.ok) throw new Error('Genre chart failed (' + r.status + ')');
-      return safeJson(r);
-    }).then(function (data) {
+    return jsonp(rssGenreUrl(id)).then(function (data) {
       return enrichWithLookup(mapRssEntries(data));
     });
   }
