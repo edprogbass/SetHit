@@ -56,20 +56,9 @@
 
   /* ---------- Search: iTunes (identity + sample) ---------- */
 
-  function itunesTerm() {
-    var q = state.query.trim();
-    if (state.genre === 'All') {
-      if (!q) return ALL_QUERY_GENRES.join(' ');
-      return q;
-    }
-    // Strict exact genre filter is applied after the fetch; the term itself
-    // stays user-driven so results keep their identity from iTunes.
-    return q || state.genre;
-  }
-
   function itunesUrl(term) {
     return 'https://itunes.apple.com/search?term=' + encodeURIComponent(term) +
-      '&media=music&entity=song&limit=25';
+      '&media=music&entity=song&limit=50';
   }
 
   function fetchItunes(term) {
@@ -130,11 +119,25 @@
   }
 
   function runSearch() {
+    var text = state.query.trim();
     state.error = '';
     state.loading = true;
     state.searched = true;
     render();
-    fetchItunes(itunesTerm())
+
+    // Text always wins: typed song/artist goes straight to iTunes.
+    // Empty text keeps the genre behavior: selected genre searches that genre,
+    // All searches the combined genre query with no genre filter.
+    var term;
+    if (text) {
+      term = text;
+    } else if (state.genre !== 'All') {
+      term = state.genre;
+    } else {
+      term = ALL_QUERY_GENRES.join(' ');
+    }
+
+    fetchItunes(term)
       .then(function (raw) {
         var rows = buildResults(raw);
         rows = rows.filter(function (r) { return genreMatches(r.genre, state.genre); });
@@ -354,7 +357,12 @@
     if (q) {
       q.focus();
       q.setSelectionRange(q.value.length, q.value.length);
-      q.addEventListener('keydown', function (e) { if (e.key === 'Enter') runSearch(); });
+      q.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          state.query = q.value;
+          runSearch();
+        }
+      });
     }
     updateNav();
   }
@@ -487,7 +495,12 @@
     var t = e.target.closest ? e.target.closest('button, a') : null;
     if (!t) return;
 
-    if (t.id === 'sh-go') { runSearch(); return; }
+    if (t.id === 'sh-go') {
+      var inp = document.getElementById('sh-q');
+      if (inp) state.query = inp.value;
+      runSearch();
+      return;
+    }
     if (t.id === 'sh-clear') {
       state.query = '';
       state.results = [];
