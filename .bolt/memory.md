@@ -20,17 +20,19 @@
 
 ## Decisions, constraints & rationale
 
-- **Restricción crítica**: no romper el diseño actual ni tocar Library, Setlist, Venue, Community, Settings, ni datos guardados. El usuario exige cambios mínimos y quirúrgicos ("NO TOQUES NADA MÁS").
-- **Base autoritativa = código real del usuario**. `index copy.html` (versión válida completa; el `index.html` viejo en GitHub es solo wrapper de Netlify, ignorar). Existe también `sethit-test.html` como archivo de trabajo/pruebas que se regenera tras cada fix.
+- **Restricción crítica**: no romper el diseño actual ni tocar Library, Setlist, Venue, Community, Settings, ni datos guardados. Cambios mínimos y quirúrgicos ("NO TOQUES NADA MÁS").
+- **Base autoritativa = código real del usuario**. `index copy.html` (versión válida completa; el `index.html` viejo en GitHub es solo wrapper de Netlify, ignorar). `sethit-test.html` es archivo de trabajo/pruebas, se regenera tras cada fix.
 - **Paso 1 (Search + Rehearsal) implementado/acordado**:
   - "+ Add" en Search envía a Rehearsal como "Not Started"; queda en pool Available; si ya está, botón "✓ In Rehearsal" deshabilitado.
-  - Rehearsal: "+ Add version link" (guarda link por canción, "Open version ↗"); X retira a Available conservando estado; "Add to Rehearsal" restaura con ese estado.
-- **Regla de prioridad texto > género**: si hay texto en el buscador, el filtro de género se ignora por completo y se busca en todos los géneros. El género solo filtra cuando el buscador está vacío. Búsquedas con entidades tipo `【entity-…】` deben respetar esta regla.
-- **Filtro Alternative (fix aplicado en `sethit-test.html`)**: iTunes etiqueta el género como "Alternative Rock" (u otras variantes), no "Alternative". La coincidencia exacta dejaba la lista vacía; ahora Alternative acepta variantes ("Alternative Rock", "Alternative & Indie", "Indie"). Los demás géneros mantienen coincidencia exacta (Pop solo Pop, Hard Rock solo Hard Rock).
+  - Rehearsal: "+ Add version link" (link por canción, "Open version ↗"); X retira a Available conservando estado; "Add to Rehearsal" restaura con ese estado.
+- **Regla de prioridad texto > género**: con texto en el buscador, el filtro de género se ignora por completo (búsqueda en todos los géneros). El género solo filtra con el buscador vacío. Respetar también con entidades `【entity-…】`.
+- **Búsqueda por género (fix aplicado en `sethit-test.html`)**: usar el filtro nativo de iTunes `attribute=genreTerm` en lugar de `term=`, que buscaba la palabra en título/artista (causaba "No songs found" para Alternative y Blues). "All" sin texto combina las búsquedas por género de Pop + Rock + Hip Hop + Country.
+- **Filtro Alternative**: aceptar variantes de género de iTunes ("Alternative Rock", "Alternative & Indie", "Indie"); los demás géneros mantienen coincidencia exacta (Pop solo Pop, Hard Rock solo Hard Rock).
 - **Stack**: Supabase (Realtime; migraciones de grupos y sesión live en repo).
 
 ## Open questions & assumptions
 
 - Estructura técnica interna de los HTML (framework/organización) aún por mapear a fondo.
 - Contenido/alcance de las pestañas Mon, Com, Set y pasos posteriores sin definir.
+- Verificar con el usuario que Alternative y Blues ya devuelven resultados correctamente tras el fix `genreTerm`.
 - Posibles desajustes similares de nombres de género iTunes ↔ chips en otros géneros aún por detectar.
