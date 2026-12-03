@@ -3870,7 +3870,7 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
     loading: false,
     error: '',
     searched: false,
-    view: 'search',      // 'search' | 'rehearsal'
+    view: 'search',      // 'search' | 'rehearsal' | 'setlist'
     audio: null,
     playingId: null
   };
@@ -4123,6 +4123,55 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
     });
   }
 
+  function setlistSongs() {
+    return state.rows
+      .filter(function (r) { return r.in_setlist; })
+      .sort(function (a, b) { return (a.setlist_position || 0) - (b.setlist_position || 0); });
+  }
+
+  function addToSetlist(row) {
+    if (row.status !== 'Ready' || row.in_setlist) return Promise.resolve();
+    var maxPos = state.rows.reduce(function (m, r) {
+      return r.in_setlist && typeof r.setlist_position === 'number' ? Math.max(m, r.setlist_position) : m;
+    }, -1);
+    row.in_setlist = true;
+    row.setlist_position = maxPos + 1;
+    render();
+    return sbUpdate(row.id, { in_setlist: true, setlist_position: row.setlist_position });
+  }
+
+  function removeFromSetlist(row) {
+    // X on Setlist: song stays in Rehearsal, still Ready.
+    row.in_setlist = false;
+    row.setlist_position = null;
+    renumberSetlist();
+    render();
+    return sbUpdate(row.id, { in_setlist: false, setlist_position: null });
+  }
+
+  function renumberSetlist() {
+    setlistSongs().forEach(function (r, i) { r.setlist_position = i; });
+  }
+
+  function persistSetlistOrder() {
+    Promise.all(setlistSongs().map(function (r) {
+      return sbUpdate(r.id, { setlist_position: r.setlist_position });
+    })).catch(function () { /* order persists on next visit anyway */ });
+  }
+
+  function moveSetlistSong(row, delta) {
+    var list = setlistSongs();
+    var i = list.indexOf(row);
+    var j = i + delta;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    var tmp = list[i];
+    list[i] = list[j];
+    list[j] = tmp;
+    list.forEach(function (r, k) { r.setlist_position = k; });
+    render();
+    persistSetlistOrder();
+  }
+
   function setStatus(row, status) {
     row.status = status;
     render();
@@ -4253,6 +4302,9 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
           ? '<a class="sh-verlink" href="' + esc(row.version_link) + '" target="_blank" rel="noopener noreferrer">Open version ↗</a>'
           : '') +
         statusButtons(row) +
+        (row.status === 'Ready'
+          ? '<button class="sh-btn-restore" data-addsetlist="' + esc(row.id) + '" style="margin-top:10px">Add to Setlist</button>'
+          : '') +
         '</div>' +
         '<button class="sh-x" data-ver="' + esc(row.id) + '" title="Add version link" aria-label="Add version link">🔗</button>' +
         '<button class="sh-x" data-x="' + esc(row.id) + '" aria-label="Remove from rehearsal">✕</button>' +
@@ -4278,10 +4330,32 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
       '</div>';
   }
 
+  function setlistScreenHTML() {
+    var songs = setlistSongs();
+    var list = songs.length ? songs.map(function (row, i) {
+      return '<div class="sh-card">' +
+        (row.artwork_url ? '<img class="sh-cover" src="' + esc(row.artwork_url) + '" alt="">' : '<div class="sh-cover"></div>') +
+        '<div class="sh-meta"><div class="sh-title">' + esc(row.title) + '</div>' +
+        '<div class="sh-artist">' + esc(row.artist) + '</div></div>' +
+        '<button class="sh-x" data-up="' + esc(row.id) + '" aria-label="Move up"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+        '<button class="sh-x" data-down="' + esc(row.id) + '" aria-label="Move down"' + (i === songs.length - 1 ? ' disabled' : '') + '>↓</button>' +
+        '<button class="sh-x" data-delsetlist="' + esc(row.id) + '" aria-label="Remove from Setlist">✕</button>' +
+        '</div>';
+    }).join('') : '<div class="sh-empty">Add songs from Rehearsal</div>';
+
+    return '<div class="sh-screen">' +
+      '<h2 class="sh-h2">Setlist</h2>' +
+      '<div class="sh-list">' + list + '</div>' +
+      '</div>';
+  }
+
   function render() {
     var screen = document.getElementById('sh-screen');
     if (!screen) return;
-    screen.innerHTML = state.view === 'search' ? searchScreenHTML() : rehearsalScreenHTML();
+    var html = state.view === 'search' ? searchScreenHTML()
+      : state.view === 'setlist' ? setlistScreenHTML()
+      : rehearsalScreenHTML();
+    screen.innerHTML = html;
     var q = document.getElementById('sh-q');
     if (q) {
       q.focus();
@@ -4328,7 +4402,7 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
       b.dataset.tab = t.id;
       b.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[t.icon] + '</svg>' + t.label;
       b.addEventListener('click', function () {
-        if (t.id === 'search' || t.id === 'rehearsal') {
+        if (t.id === 'search' || t.id === 'rehearsal' || t.id === 'setlist') {
           state.view = t.id;
           render();
         } else {
@@ -4473,6 +4547,22 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
     if (t.dataset.ver) {
       var rv = state.rows.filter(function (r) { return r.id === t.dataset.ver; })[0];
       if (rv) setVersionLink(rv);
+      return;
+    }
+    if (t.dataset.addsetlist) {
+      var rs = state.rows.filter(function (r) { return r.id === t.dataset.addsetlist; })[0];
+      if (rs) addToSetlist(rs).catch(function () { render(); });
+      return;
+    }
+    if (t.dataset.delsetlist) {
+      var rd = state.rows.filter(function (r) { return r.id === t.dataset.delsetlist; })[0];
+      if (rd) removeFromSetlist(rd).catch(function () { render(); });
+      return;
+    }
+    if (t.dataset.up || t.dataset.down) {
+      var rid = t.dataset.up || t.dataset.down;
+      var rm = state.rows.filter(function (r) { return r.id === rid; })[0];
+      if (rm) moveSetlistSong(rm, t.dataset.up ? -1 : 1);
       return;
     }
   });
