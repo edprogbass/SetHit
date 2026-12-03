@@ -730,7 +730,7 @@
       '<div class="sh-card" style="padding:16px">' +
       '<div class="sh-set-row">' +
       '<span class="sh-set-label">Band name</span>' +
-      '<span class="sh-set-value">' + esc(groupName()) + '</span>' +
+      '<span class="sh-set-value">SetHit</span>' +
       '</div>' +
       '<div class="sh-set-row">' +
       '<span class="sh-set-label">Language</span>' +
