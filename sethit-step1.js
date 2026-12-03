@@ -254,7 +254,10 @@
       });
     }
 
+    // iTunes results must always reach the screen. If the genre chart or the
+    // Deezer lookups fail, show the songs unranked instead of an error.
     fetchPromise
+      .catch(function () { return []; })
       .then(function (raw) {
         var rows = buildResults(raw);
         // Genre filter only applies to empty-text (genre-driven) searches.
@@ -267,18 +270,13 @@
             r.rank = rank;
             return r;
           });
-        }));
+        })).catch(function () { return rows; });
       })
       .then(function (rows) {
         rows.sort(function (a, b) { return (b.rank || 0) - (a.rank || 0); });
         state.results = rows;
         state.loading = false;
-        render();
-      })
-      .catch(function (err) {
-        state.loading = false;
-        state.error = err && err.message ? err.message : 'Search failed';
-        state.results = [];
+        if (!rows.length) state.error = 'No connection to the music service. Try again.';
         render();
       });
   }
