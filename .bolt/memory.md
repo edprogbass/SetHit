@@ -21,10 +21,11 @@
 
 ## Decisions, constraints & rationale
 
-- **Restricción crítica**: no tocar diseño, colores, fuentes; no agregar YouTube, Last.fm ni API keys. Cambios mínimos y quirúrgicos.
-- **Archivo de trabajo = `index copy.html`** (base autoritativa, app completa autocontenida); se sincroniza también con `sethit-test.html` vía script de inline.
+- **Restricción crítica**: no tocar diseño, colores, fuentes; no agregar YouTube, Last.fm ni API keys. Cambios mínimos y quirúrgicos. El usuario insiste en NO reconstruir: aplicar fixes quirúrgicos sobre lo existente.
+- **Archivo de trabajo = `index copy.html`** (base autoritativa, app completa autocontenida); se sincroniza también con `sethit-test.html` vía script de inline. "bolt13" refiere a la versión actual del archivo.
 - **Usar `safeJson`** para todo parseo/procesamiento de JSON.
-- **FIX MENÚ (aplicado, pendiente de verificación por el usuario)**: Search movida a la primera posición del menú (antes de Rehearsal), no al final; ícono de lupa reafirmado tras cada redibujado de la app.
+- **FIX PÁGINA TRABADA (aplicado)**: el loop "Page Unresponsive" venía del observador del menú reafirmando ícono/texto de Search en cada pasada. Fix: ajustes del menú idempotentes (solo escriben si algo falta) y **cero fetch automático al cargar**; la búsqueda solo ocurre al dar Enter o tocar Search. Restaurada una línea de `showOverlay` eliminada por error en la edición previa.
+- **FIX MENÚ (aplicado)**: Search movida a primera posición del menú; ícono de lupa reafirmado tras redibujados (ahora solo si falta, por el fix del loop).
 - **FIX 3**: Lib y Catalog ocultadas del menú; pestaña "Search" clonando el estilo de botón existente. El resto del menú intacto.
 - **FIX 2**: en resultados el botón es "+ Add to Rehearsal"; agrega como Not Started (no a Library); si ya está en Rehearsal, botón deshabilitado "In Rehearsal". Detección de pestaña activa por clase; código muerto del overlay viejo eliminado.
 - **Buscador integrado**: texto gana sobre género; orden por Deezer rank. "All" sin texto combina Pop + Rock + Hip Hop + Country.
@@ -32,8 +33,9 @@
 - **Rehearsal**: "+ Add version link" (link por canción, "Open version ↗"); X retira a Available conservando estado; "Add to Rehearsal" restaura con ese estado.
 - **Setlist**: "Add to Setlist" solo desde estado Ready en Rehearsal; al agregar permanece en Rehearsal como Ready; ✕ regresa a Rehearsal manteniendo Ready; orden con ↑/↓ persistido en base de datos.
 - **Stack**: Supabase (Realtime; migraciones de grupos y sesión live en repo).
+- **Lección general**: evitar mutaciones del DOM dentro de observadores que puedan re-dispararse a sí mismas; todo efecto repetido debe ser idempotente.
 
 ## Open questions & assumptions
 
-- Mensajes anteriores llegaron cortados: posibles requisitos pendientes de reaplicar (incluye líneas ocultas del FIX 3).
-- Pendiente de prueba por el usuario: posición/ícono de Search en el menú, menú sin Lib/Catalog, flujo completo Catalog→Rehearsal→Setlist con persistencia, y Hard Rock/Metal vía `primaryGenreName`.
+- Mensajes anteriores llegaron cortados: posibles requisitos pendientes de reaplicar (incluye líneas ocultas del FIX 3 y 2 líneas ocultas del FIX PÁGINA TRABADA).
+- Pendiente de prueba por el usuario: que la página no se trabue al cargar (bolt13), que solo haya búsqueda al Enter/tap Search, menú sin Lib/Catalog con Search primero, flujo Catalog→Rehearsal→Setlist con persistencia, y Hard Rock/Metal vía `primaryGenreName`.
