@@ -522,12 +522,29 @@
       '</div>';
   }
 
+  function monScreenHTML() {
+    var songs = setlistSongs();
+    var list = songs.length ? songs.map(function (row) {
+      return '<div class="sh-card">' +
+        (row.artwork_url ? '<img class="sh-cover" src="' + esc(row.artwork_url) + '" alt="">' : '<div class="sh-cover"></div>') +
+        '<div class="sh-meta"><div class="sh-title">' + esc(row.title) + '</div>' +
+        '<div class="sh-artist">' + esc(row.artist) + '</div></div>' +
+        '</div>';
+    }).join('') : '<div class="sh-empty">Add songs from Rehearsal</div>';
+
+    return '<div class="sh-screen">' +
+      '<h2 class="sh-h2">Monitor</h2>' +
+      '<div class="sh-list">' + list + '</div>' +
+      '</div>';
+  }
+
   function render() {
     updateStandaloneNav();
     var screen = document.getElementById('sh-screen');
     if (!screen) return;
     var html = state.view === 'search' ? searchScreenHTML()
       : state.view === 'setlist' ? setlistScreenHTML()
+      : state.view === 'mon' ? monScreenHTML()
       : rehearsalScreenHTML();
     screen.innerHTML = html;
     var q = document.getElementById('sh-q');
@@ -550,7 +567,8 @@
   var OVERLAY_TABS = [
     { id: 'search', label: 'Search' },
     { id: 'rehearsal', label: 'Rehearsal' },
-    { id: 'setlist', label: 'Setlist' }
+    { id: 'setlist', label: 'Setlist' },
+    { id: 'mon', label: 'Mon' }
   ];
 
   var overlay = null;
