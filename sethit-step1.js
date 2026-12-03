@@ -143,6 +143,18 @@
   }
 
   function fetchGenreTopSongs(genre) {
+    // Hard Rock and Metal: the RSS chart has no reliable entry for them.
+    // Use iTunes Search and filter by exact primaryGenreName instead.
+    if (genre === 'Hard Rock' || genre === 'Metal') {
+      var wanted = genre === 'Metal' ? ['metal', 'heavy metal'] : [normalize(genre)];
+      return fetchItunes(genre).then(function (raw) {
+        var rows = raw.filter(function (r) {
+          var g = normalize(r.primaryGenreName);
+          return wanted.indexOf(g) !== -1;
+        });
+        return rows;
+      });
+    }
     var id = GENRE_RSS_IDS[genre];
     if (!id) return Promise.resolve([]);
     return fetch(rssGenreUrl(id)).then(function (r) {
