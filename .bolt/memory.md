@@ -13,25 +13,23 @@
 
 ## Visual design & UX direction
 
-- Existe un diseño establecido que debe preservarse sin alterar colores, tipografía (Space Mono Bold en nombres de canciones), tamaños de cajas ni estructura.
+- Diseño establecido que debe preservarse sin alterar colores, tipografía (Space Mono Bold en nombres de canciones), tamaños de cajas ni estructura.
 - Header de Search (plan): barra SetHit (icono 3 líneas blancas en cuadro rojo + "Set" blanco / "Hit" rojo + tagline "Play only hits"), nombre del grupo en grande + "Let's find the song people love most".
 - Bottom nav (plan): Search 🔍, Rehearsal, Setlist, Mon, Com, Set. Library y Catalog fuera de la nav (Library/Saved se conserva como datos/función).
 - Rehearsal (plan): filas con portada/título/artista SIN rank ni sample; 3 estados Not Started (blanco) / Learning (amarillo) / Ready (verde), uno activo a la vez; sección "Available from Library / Setlist — tap to add".
 
 ## Decisions, constraints & rationale
 
-- **Restricción crítica**: no romper el diseño actual ni tocar Library, Setlist, Venue, Community, Settings, ni datos guardados.
-- **Base autoritativa = código real del usuario**. `index copy.html` (subido por el usuario) es la versión válida y completa de su app; el `index.html` viejo en GitHub es solo el wrapper de Netlify y debe ignorarse. No reconstruir desde cero.
-- Verificación de `index copy.html`: contiene la app completa (Library, Setlist, Venue, Community, Settings intactos) pero **NO** incluye las funciones nuevas del Paso 1 (sin iTunes/Deezer search, sin pestaña Rehearsal, sin estados).
-- Propuesto al usuario: implementar el Paso 1 (buscador, pestaña Search, Rehearsal con 3 estados) **sobre** `index copy.html`, añadiendo sin alterar lo existente. Pendiente confirmación del usuario ("adelante con la 2").
-- **Stack confirmado**: Supabase (Realtime; migraciones de grupos y sesión live existen en el repo; no hay código fuente de la app en el repo).
-- **Paso 1 (Search + Rehearsal) — comportamiento acordado**:
-  - "+ Add" en Search envía a Rehearsal como "Not Started"; la canción también queda en pool Available; si ya está, botón "✓ In Rehearsal" deshabilitado.
-  - Rehearsal: "+ Add version link" (prompt, guarda link por canción, muestra "Open version ↗"); X retira la canción a Available conservando su estado; "Add to Rehearsal" la restaura con ese estado.
-  - Test de aceptación: "photograph" → orden por popularidad → + Add → Rehearsal "Not Started" → Learning → X → Available con Learning → re-añadir conserva Learning.
+- **Restricción crítica**: no romper el diseño actual ni tocar Library, Setlist, Venue, Community, Settings, ni datos guardados. El usuario exige cambios mínimos y quirúrgicos ("NO TOQUES NADA MÁS").
+- **Base autoritativa = código real del usuario**. `index copy.html` (versión válida completa; el `index.html` viejo en GitHub es solo wrapper de Netlify, ignorar). Existe también `sethit-test.html` como archivo de trabajo/pruebas que se regenera tras cada fix.
+- **Paso 1 (Search + Rehearsal) implementado/acordado**:
+  - "+ Add" en Search envía a Rehearsal como "Not Started"; queda en pool Available; si ya está, botón "✓ In Rehearsal" deshabilitado.
+  - Rehearsal: "+ Add version link" (guarda link por canción, "Open version ↗"); X retira a Available conservando estado; "Add to Rehearsal" restaura con ese estado.
+- **Regla de prioridad texto > género** (fix aplicado en `sethit-test.html`): si hay texto en el buscador, el filtro de género (Rock / Hard Rock / Pop…) se ignora por completo y se busca en todos los géneros. El género solo filtra cuando el buscador está vacío. Búsquedas con entidades tipo `【entity-…】` deben respetar esta regla.
+- **Stack**: Supabase (Realtime; migraciones de grupos y sesión live en repo).
 
 ## Open questions & assumptions
 
-- Pendiente confirmación del usuario para implementar el Paso 1 sobre `index copy.html` (opción 2 propuesta).
-- Estructura técnica interna de `index copy.html` (framework/organización) aún por mapear al comenzar el trabajo.
+- La app parece tener un filtro de género en Search (Rock/Hard Rock/Pop/All) no documentado antes; mapear su alcance completo.
+- Estructura técnica interna de los HTML (framework/organización) aún por mapear a fondo.
 - Contenido/alcance de las pestañas Mon, Com, Set y pasos posteriores sin definir.
