@@ -4264,8 +4264,8 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
       var cards = state.results.map(function (s) {
         var inReh = findByKey(s.title, s.artist) && findByKey(s.title, s.artist).in_rehearsal;
         var addBtn = inReh
-          ? '<button class="sh-add" disabled>✓ In Rehearsal</button>'
-          : '<button class="sh-add" data-add="' + esc(s.id) + '">+ Add</button>';
+          ? '<button class="sh-add" disabled>In Rehearsal</button>'
+          : '<button class="sh-add" data-add="' + esc(s.id) + '">+ Add to Rehearsal</button>';
         var sample = s.preview
           ? '<button class="sh-sample" data-play="' + esc(s.id) + '" aria-label="Play 30 second sample">' + (state.playingId === s.id ? '❚❚' : '▶') + '</button>'
           : '';
@@ -4434,22 +4434,23 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
     overlay = null;
   }
 
-  /* ---------- Library entry: a Search banner inside the original Library screen.
+  /* ---------- Catalog entry: a Search banner inside the original Catalog screen.
      The original bundle re-renders its views, so a MutationObserver re-adds it
-     whenever the Library tab (first nav button) is active. ---------- */
+     whenever the Catalog tab is active. Catalog is the only search entry; the
+     Library tab shows saved songs only and gets no banner. ---------- */
 
   var libObserver = null;
 
   function librarySearchEntry() {
     var nav = document.querySelector('#root nav');
     if (!nav) return;
-    var libBtn = null;
+    var catBtn = null;
     Array.prototype.forEach.call(nav.querySelectorAll('button'), function (b) {
       var label = (b.textContent || '').trim();
-      if (!libBtn && label.indexOf('Lib') === 0) libBtn = b;
+      if (!catBtn && label.indexOf('Cat') === 0) catBtn = b;
     });
-    if (!libBtn) return;
-    var active = /\btext-\[#ff3b30\]\b/.test(libBtn.className || '');
+    if (!catBtn) return;
+    var active = /\btext-\[#ff3b30\]\b/.test(catBtn.className || '');
     var existing = document.getElementById('sh-lib-search');
     if (!active) {
       if (existing) existing.parentNode.removeChild(existing);
