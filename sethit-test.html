@@ -3830,7 +3830,7 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
 .sh-check{width:20px;height:20px;accent-color:#ff3b30;cursor:pointer;flex-shrink:0}
 .sh-btn-restore{background:#1c1c28;color:#fff;border:1px solid #3a3a4d;border-radius:12px;padding:8px 12px;font-weight:800;font-size:11px;cursor:pointer;flex-shrink:0;transition:border-color .15s}
 .sh-btn-restore:hover{border-color:#ff3b30}
-  </style>
+</style>
   <script>
 /* SetHit Step 1 module: Search screen (iTunes identity + 30s sample, Deezer rank ordering)
    and Rehearsal screen (Not Started / Learning / Ready, version link, Available pool).
@@ -4379,129 +4379,100 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
         }
       });
     }
-    updateNav();
+    updateOverlayTabs();
   }
 
-  /* ---------- Bottom nav (replace old tabs with the new set) ---------- */
-
-  var TABS = [
-    { id: 'search', label: 'Search', icon: 'search' },
-    { id: 'rehearsal', label: 'Rehearsal', icon: 'calendar-days' },
-    { id: 'setlist', label: 'Setlist', icon: 'list-music' },
-    { id: 'mon', label: 'Mon', icon: 'monitor-smartphone' },
-    { id: 'com', label: 'Com', icon: 'users' },
-    { id: 'set', label: 'Set', icon: 'settings' }
-  ];
-
-  var ICONS = {
-    'search': '<circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>',
-    'calendar-days': '<path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path><path d="M8 14h.01"></path><path d="M12 14h.01"></path><path d="M16 14h.01"></path><path d="M8 18h.01"></path><path d="M12 18h.01"></path><path d="M16 18h.01"></path>',
-    'list-music': '<path d="M21 15V6"></path><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"></path><path d="M12 12H3"></path><path d="M16 6H3"></path><path d="M12 18H3"></path>',
-    'monitor-smartphone': '<path d="M18 8V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h8"></path><path d="M10 19v-3.96 3.15"></path><path d="M7 19h5"></path><rect width="6" height="10" x="16" y="12" rx="2"></rect>',
-    'users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>',
-    'settings': '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle>'
-  };
-
-  function buildNav() {
-    var nav = document.querySelector('#root nav');
-    if (!nav) return null;
-    nav.innerHTML = '<div class="max-w-[1080px] mx-auto grid px-2" style="display:grid;grid-template-columns:repeat(6,1fr)" id="sh-nav"></div>';
-    var wrap = nav.querySelector('#sh-nav');
-    TABS.forEach(function (t) {
-      var b = document.createElement('button');
-      b.className = 'flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-bold';
-      b.style.color = state.view === t.id ? '#ff3b30' : '#a9a7b8';
-      b.dataset.tab = t.id;
-      b.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[t.icon] + '</svg>' + t.label;
-      b.addEventListener('click', function () {
-        if (t.id === 'search' || t.id === 'rehearsal' || t.id === 'setlist') {
-          state.view = t.id;
-          render();
-        } else {
-          // Existing screens stay reachable through their original bundle logic:
-          // clicking them re-shows the original app and hides the overlay.
-          hideOverlay(t.id);
-        }
-      });
-      wrap.appendChild(b);
-    });
-    return nav;
-  }
-
-  function updateNav() {
-    var wrap = document.getElementById('sh-nav');
+  function updateOverlayTabs() {
+    var wrap = document.getElementById('sh-ovl-tabs');
     if (!wrap) return;
     Array.prototype.forEach.call(wrap.children, function (b) {
-      b.style.color = b.dataset.tab === state.view ? '#ff3b30' : '#a9a7b8';
+      var on = b.dataset.otab === state.view;
+      b.style.background = on ? '#ff3b30' : '#14141d';
+      b.style.color = on ? '#fff' : '#a9a7b8';
+      b.style.borderColor = on ? '#ff3b30' : '#3a3a4d';
     });
   }
 
-  /* ---------- Overlay lifecycle ---------- */
+  /* ---------- Overlay: Search / Rehearsal / Setlist panel.
+     The original app, its bottom menu and all its screens stay untouched;
+     the overlay opens from a Search entry inside the Library screen. ---------- */
+
+  var OVERLAY_TABS = [
+    { id: 'search', label: 'Search' },
+    { id: 'rehearsal', label: 'Rehearsal' },
+    { id: 'setlist', label: 'Setlist' }
+  ];
 
   var overlay = null;
-  var originalChildren = null;
 
   function showOverlay() {
-    var rootInner = document.querySelector('#root > div');
-    if (!rootInner) return;
-    if (!overlay) {
-      overlay = document.createElement('div');
-      overlay.id = 'sh-overlay';
-      overlay.innerHTML = '<main id="sh-screen" class="max-w-[1080px] mx-auto px-4 pb-28" style="width:100%"></main>';
-    }
-    if (!overlay.parentNode) {
-      originalChildren = Array.prototype.slice.call(rootInner.childNodes);
-      Array.prototype.forEach.call(originalChildren, function (n) { rootInner.removeChild(n); });
-      rootInner.appendChild(overlay);
-    }
-    buildNav();
+    if (overlay && overlay.parentNode) return;
+    overlay = document.createElement('div');
+    overlay.id = 'sh-overlay';
+    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483000;background:var(--bg,#0a0a0f);overflow-y:auto;-webkit-overflow-scrolling:touch';
+    overlay.innerHTML =
+      '<div style="max-width:1080px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;background:rgba(10,10,15,.97);backdrop-filter:blur(8px);z-index:2">' +
+      '<button id="sh-ovl-close" aria-label="Back to app" style="width:36px;height:36px;border-radius:10px;border:1px solid #3a3a4d;background:#14141d;color:#fff;font-size:16px;cursor:pointer;flex-shrink:0">←</button>' +
+      '<div style="display:flex;gap:8px;flex:1" id="sh-ovl-tabs">' +
+      OVERLAY_TABS.map(function (t) {
+        return '<button data-otab="' + t.id + '" style="flex:1;border:1px solid #3a3a4d;background:#14141d;color:#a9a7b8;border-radius:14px;padding:9px 6px;font-weight:800;font-size:12px;cursor:pointer;transition:all .15s">' + t.label + '</button>';
+      }).join('') +
+      '</div></div>' +
+      '<main id="sh-screen" class="max-w-[1080px] mx-auto px-4 pb-28" style="width:100%"></main>';
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('button') : null;
+      if (!t) return;
+      if (t.id === 'sh-ovl-close') { closeOverlay(); return; }
+      if (t.dataset.otab) { state.view = t.dataset.otab; render(); }
+    });
     render();
   }
 
-  function hideOverlay(targetTab) {
-    var rootInner = document.querySelector('#root > div');
-    if (rootInner && overlay && overlay.parentNode) {
-      rootInner.removeChild(overlay);
-      Array.prototype.forEach.call(originalChildren, function (n) { rootInner.appendChild(n); });
-    }
-    buildOriginalNavActive(targetTab);
+  function closeOverlay() {
+    if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+    overlay = null;
   }
 
-  function buildOriginalNavActive(targetTab) {
-    // Rebuild the original nav buttons with no active tab, so the user can
-    // return by tapping Search. Simplest correct behavior: rebuild via the
-    // original markup stored at startup.
+  /* ---------- Library entry: a Search banner inside the original Library screen.
+     The original bundle re-renders its views, so a MutationObserver re-adds it
+     whenever the Library tab (first nav button) is active. ---------- */
+
+  var libObserver = null;
+
+  function librarySearchEntry() {
     var nav = document.querySelector('#root nav');
-    if (nav && originalNavHTML) {
-      nav.innerHTML = originalNavHTML;
-      var btns = nav.querySelectorAll('button');
-      Array.prototype.forEach.call(btns, function (b) {
-        b.addEventListener('click', function () {
-          // Any old tab click returns to the original app view; Search tab is gone from it,
-          // so we also re-show overlay when user presses Lib (home) twice? Keep simple:
-          // the Search entry point is the floating button.
-        });
-      });
+    if (!nav) return;
+    var libBtn = null;
+    Array.prototype.forEach.call(nav.querySelectorAll('button'), function (b) {
+      var label = (b.textContent || '').trim();
+      if (!libBtn && label.indexOf('Lib') === 0) libBtn = b;
+    });
+    if (!libBtn) return;
+    var active = /\btext-\[#ff3b30\]\b/.test(libBtn.className || '');
+    var existing = document.getElementById('sh-lib-search');
+    if (!active) {
+      if (existing) existing.parentNode.removeChild(existing);
+      return;
     }
-    ensureSearchEntry();
+    if (existing) return;
+    var main = document.querySelector('#root main');
+    if (!main) return;
+    var banner = document.createElement('div');
+    banner.id = 'sh-lib-search';
+    banner.innerHTML = '<button style="display:flex;align-items:center;gap:10px;width:100%;background:#14141d;border:1px solid #3a3a4d;border-radius:16px;padding:14px 16px;color:#fff;font-weight:800;font-size:14px;cursor:pointer;margin-top:16px">' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff3b30" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>' +
+      'Search songs — find the hits</button>';
+    banner.querySelector('button').addEventListener('click', showOverlay);
+    main.insertBefore(banner, main.firstChild);
   }
 
-  var originalNavHTML = null;
-  var searchEntry = null;
-
-  function ensureSearchEntry() {
-    if (searchEntry) return;
-    searchEntry = document.createElement('button');
-    searchEntry.id = 'sh-entry';
-    searchEntry.setAttribute('aria-label', 'Open SetHit Search');
-    searchEntry.style.cssText = 'position:fixed;bottom:calc(72px + env(safe-area-inset-bottom,0px));right:16px;z-index:2147483000;width:56px;height:56px;border-radius:50%;background:#ff3b30;border:0;color:#fff;font-size:22px;box-shadow:0 10px 30px rgba(255,59,48,.45);cursor:pointer;display:flex;align-items:center;justify-content:center';
-    searchEntry.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>';
-    searchEntry.addEventListener('click', function () {
-      showOverlay();
-      if (searchEntry && searchEntry.parentNode) searchEntry.parentNode.removeChild(searchEntry);
-      searchEntry = null;
-    });
-    document.body.appendChild(searchEntry);
+  function watchLibrary() {
+    if (libObserver) return;
+    libObserver = new MutationObserver(function () { librarySearchEntry(); });
+    var root = document.getElementById('root');
+    if (root) libObserver.observe(root, { childList: true, subtree: true });
+    librarySearchEntry();
   }
 
   /* ---------- Event delegation ---------- */
@@ -4579,15 +4550,12 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
     }
   });
 
-  /* ---------- Boot ---------- */
+  /* ---------- Boot: the original app boots untouched (its own bottom menu and
+     screens). We only watch for the Library tab to place the Search entry. ---------- */
 
   function boot() {
-    var nav = document.querySelector('#root nav');
-    if (nav) originalNavHTML = nav.innerHTML;
     var rootInner = document.querySelector('#root > div');
-    if (rootInner) {
-      showOverlay();
-    }
+    if (rootInner) watchLibrary();
   }
 
   function loadAndBoot() {
@@ -4606,7 +4574,6 @@ Montuno en piano y bajo`,tuning:"E estándar",capo:"Sin capo",transition:"Sube e
     loadAndBoot();
   }
 })();
-
-  </script>
+</script>
 
 </body></html>
