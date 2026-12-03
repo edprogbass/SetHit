@@ -37,15 +37,26 @@
     };
   }
 
+  function safeJson(r) {
+    // Some APIs (iTunes/Deezer) return empty or truncated bodies on certain
+    // queries; read text first and parse defensively instead of crashing.
+    return r.text().then(function (text) {
+      if (!text || !text.trim()) return null;
+      try { return JSON.parse(text); } catch (e) { return null; }
+    });
+  }
+
   function sbSelect() {
     return fetch(SUPABASE_URL + '/rest/v1/' + TABLE + '?select=*&order=created_at.asc', { headers: sbHeaders() })
-      .then(function (r) { if (!r.ok) throw new Error('Load failed (' + r.status + ')'); return r.json(); });
+      .then(function (r) { if (!r.ok) throw new Error('Load failed (' + r.status + ')'); return safeJson(r); })
+      .then(function (data) { return Array.isArray(data) ? data : []; });
   }
 
   function sbInsert(row) {
     return fetch(SUPABASE_URL + '/rest/v1/' + TABLE, {
       method: 'POST', headers: sbHeaders(), body: JSON.stringify(row)
-    }).then(function (r) { if (!r.ok) throw new Error('Save failed (' + r.status + ')'); return r.json(); });
+    }).then(function (r) { if (!r.ok) throw new Error('Save failed (' + r.status + ')'); return safeJson(r); })
+      .then(function (data) { return Array.isArray(data) ? data : []; });
   }
 
   function sbUpdate(id, patch) {
@@ -64,7 +75,7 @@
   function fetchItunes(term) {
     return fetch(itunesUrl(term)).then(function (r) {
       if (!r.ok) throw new Error('iTunes request failed (' + r.status + ')');
-      return r.json();
+      return safeJson(r);
     }).then(function (data) {
       return (data && Array.isArray(data.results)) ? data.results : [];
     });
@@ -76,17 +87,8 @@
     var url = 'https://api.deezer.com/search?q=' + encodeURIComponent((artist ? artist + ' ' : '') + title) + '&limit=1';
     return fetch(url).then(function (r) {
       if (!r.ok) throw new Error('Deezer request failed (' + r.status + ')');
-      // Deezer can return an empty or truncated body; parse defensively and
-      // treat any failure as "no rank" instead of crashing the search.
-      return r.text();
-    }).then(function (text) {
-      if (!text || !text.trim()) return 0;
-      var data;
-      try {
-        data = JSON.parse(text);
-      } catch (e) {
-        return 0;
-      }
+      return safeJson(r);
+    }).then(function (data) {
       var t = data && Array.isArray(data.data) && data.data[0];
       return t && typeof t.rank === 'number' && Number.isFinite(t.rank) ? t.rank : 0;
     }).catch(function () { return 0; });
